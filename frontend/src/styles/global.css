@@ -455,3 +455,39 @@ button.danger {
   background: #cf222e;
   border-color: #cf222e;
 }
+
+/* 사용 통계 (US-15) */
+.rate-bar {
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: #eaeef2;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rate-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.row--selected {
+  background: #ddf4ff;
+}
+
+.link-button {
+  padding: 0;
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* 권한 관리 (US-16) */
+.search-results {
+  margin-top: 12px;
+}

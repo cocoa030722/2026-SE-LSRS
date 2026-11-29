@@ -73,6 +73,15 @@ public class User {
         this.tokenVersion++;
     }
 
+	/**
+	 * 역할 변경 (US-16). tokenVersion 을 올려 기존 토큰을 무효화한다.
+	 * 필터가 토큰 버전을 DB와 대조하므로 새 역할은 다음 로그인부터 반영된다 (설계서 3장, US-16 AC1·2).
+	 */
+	public void changeRole(Role newRole) {
+		this.role = newRole;
+		this.tokenVersion++;
+	}
+
 	public Long getUserId() {
 		return userId;
 	}

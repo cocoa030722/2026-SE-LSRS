@@ -17,6 +17,7 @@ import com.se.lsrs.policy.service.PolicyService;
 import com.se.lsrs.reservation.domain.CancelReason;
 import com.se.lsrs.reservation.domain.Reservation;
 import com.se.lsrs.reservation.domain.ReservationStatus;
+import com.se.lsrs.reservation.dto.AdminCancelResponse;
 import com.se.lsrs.reservation.dto.MyReservationResponse;
 import com.se.lsrs.reservation.dto.ReservationResponse;
 import com.se.lsrs.reservation.repository.ReservationRepository;
@@ -26,8 +27,7 @@ import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.repository.UserRepository;
 
 /**
- * 예약 서비스. 예약 생성(US-06), 내 예약 조회와 학생 직접 취소(US-08)가 있다.
- * 강제 취소 cancelByAdmin()(US-14)은 해당 담당이 추가한다.
+ * 예약 서비스. 예약 생성(US-06), 내 예약 조회와 학생 직접 취소(US-08), 관리자 강제 취소(US-14)가 있다.
  *
  * 취소 가능 조건 (FR-X-01, 설계서 3장): RESERVED 이고 now ≤ 시작 + CHECKIN_WINDOW_MIN.
  * 시작 전 '예약중'과 시작 후 체크인 가능 시간 안의 '체크인 대기'를 포함한다.
@@ -129,6 +129,9 @@ public class ReservationService {
 	 */
 	@Transactional
 	public MyReservationResponse cancelByStudent(Long reservationId, CancelReason reason) {
+		if (!reason.isStudentReason()) {
+			throw new BusinessException(ErrorCode.INVALID_CANCEL_REASON, "학생이 고를 수 없는 취소 사유입니다.");
+		}
 		Long userId = currentUserProvider.currentUserId();
 		Reservation reservation = reservationRepository.findByReservationIdAndUserUserId(reservationId, userId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
@@ -145,6 +148,56 @@ public class ReservationService {
 
 		Reservation cancelled = reservationRepository.findById(reservationId).orElseThrow();
 		return MyReservationResponse.of(cancelled, false);
+	}
+
+	/**
+	 * 관리자 강제 취소 (US-14, FR-X-20~22). 사유는 필수이고 관리자 사유만 받는다 (AC2).
+	 * 좌석 상태는 진행 중 예약으로 계산하므로 취소 즉시 가용 상태가 된다 (AC1).
+	 *
+	 * 취소 대상은 RESERVED 예약뿐이다. 설계서 3장의 상태 전이(RESERVED → CHECKED_IN / CANCELLED /
+	 * AUTO_CANCELLED, 종결 상태 불변)를 따른다. 체크인 대기(시작 후 체크인 가능 시간 안)도 RESERVED 라 포함한다.
+	 *
+	 * @throws BusinessException INVALID_CANCEL_REASON(400), RESERVATION_NOT_FOUND(404),
+	 * RESERVATION_NOT_CANCELLABLE(409, 이미 취소·체크인·자동 취소된 예약, AC4)
+	 */
+	@Transactional
+	public AdminCancelResponse cancelByAdmin(Long reservationId, CancelReason reason, boolean applyPenalty) {
+		if (!reason.isAdminReason()) {
+			throw new BusinessException(ErrorCode.INVALID_CANCEL_REASON, "관리자가 고를 수 없는 취소 사유입니다.");
+		}
+		Reservation reservation = reservationRepository.findById(reservationId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
+
+		if (reservation.getStatus() != ReservationStatus.RESERVED) {
+			throw new BusinessException(ErrorCode.RESERVATION_NOT_CANCELLABLE,
+					adminNotCancellableMessage(reservation.getStatus()));
+		}
+		// 조건부 UPDATE 가 예약 행을 잠근다. 0 이면 그사이 체크인·자동 취소·다른 취소가 먼저 반영된 것이다.
+		if (reservationRepository.cancelByAdmin(reservationId, reason, applyPenalty) == 0) {
+			throw new BusinessException(ErrorCode.RESERVATION_NOT_CANCELLABLE);
+		}
+
+		if (applyPenalty) {
+			// TODO(US-11): 노쇼 카운터 +1 은 아직 연결하지 않았다 (US-14 AC3 미완).
+			// 설계서 3장: 노쇼 반영은 User.addNoShow(now, policy)로만 한다(카운터 +1, 기준 이상이면 이용 제한).
+			// US-11 이 addNoShow() 와 정책 키(노쇼 기준 횟수·제한 기간)를 추가하면 여기서 호출한다.
+			// 잠금 순서는 예약 행 → User 이다 (설계서 Core Flow). 예:
+			//   User user = userRepository.findByIdForUpdate(reservation.getUser().getUserId()).orElseThrow();
+			//   user.addNoShow(LocalDateTime.now(clock), ...);
+			// 그전까지는 예약에 penaltyApplied=true 만 기록한다.
+		}
+
+		Reservation cancelled = reservationRepository.findById(reservationId).orElseThrow();
+		return AdminCancelResponse.from(cancelled);
+	}
+
+	private String adminNotCancellableMessage(ReservationStatus status) {
+		return switch (status) {
+			case CANCELLED -> "이미 취소된 예약입니다.";
+			case CHECKED_IN -> "이미 체크인한 예약은 강제 취소할 수 없습니다.";
+			case AUTO_CANCELLED -> "노쇼로 자동 취소된 예약입니다.";
+			case RESERVED -> "취소할 수 없는 예약입니다.";
+		};
 	}
 
 	/** 시작 시각이 이 시각 이후인 RESERVED 만 취소할 수 있다 (= now - 체크인 가능 시간) */

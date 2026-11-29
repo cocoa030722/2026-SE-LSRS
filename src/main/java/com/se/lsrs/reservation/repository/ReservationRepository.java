@@ -85,4 +85,34 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 			""")
 	int cancelByStudent(Long reservationId, CancelReason reason, LocalDateTime startAtFrom);
 
+	/**
+	 * 관리자 강제 취소 (US-14 AC1·3). RESERVED 일 때만 CANCELLED 로 바꾸는 조건부 UPDATE (설계서 3장 상태 전이).
+	 * 체크인·자동 취소와 경합해도 한쪽만 반영되며, 이 UPDATE 가 예약 행을 잠근다 (잠금 순서: 예약 행 → User).
+	 *
+	 * @return 반영된 행 수 (0 이면 이미 상태가 바뀐 예약)
+	 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("""
+			update Reservation r
+			set r.status = com.se.lsrs.reservation.domain.ReservationStatus.CANCELLED,
+				r.cancelReason = :reason,
+				r.canceledBy = com.se.lsrs.reservation.domain.CanceledBy.ADMIN,
+				r.penaltyApplied = :penaltyApplied
+			where r.reservationId = :reservationId
+				and r.status = com.se.lsrs.reservation.domain.ReservationStatus.RESERVED
+			""")
+	int cancelByAdmin(Long reservationId, CancelReason reason, boolean penaltyApplied);
+
+	/**
+	 * [from, to) 와 겹치는 CHECKED_IN 예약의 점유 구간 (US-15 가동률, 설계서 3장).
+	 * CHECKED_IN 상태는 체크인(US-09)이 만든다. 종료 시각이 지난 CHECKED_IN 도 이용 완료로 포함한다.
+	 */
+	@Query("""
+			select new com.se.lsrs.reservation.repository.OccupiedInterval(r.startAt, r.endAt)
+			from Reservation r
+			where r.status = com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN
+				and r.startAt < :to and r.endAt > :from
+			""")
+	List<OccupiedInterval> findCheckedInIntervals(LocalDateTime from, LocalDateTime to);
+
 }
