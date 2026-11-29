@@ -28,10 +28,12 @@ export const adminApi = {
   updatePolicy: (policyKey, body) => apiClient.put(`/admin/policies/${policyKey}`, body),
 
   // US-15 사용 통계
-  /** params: { from, to } */
+  /** params: { from, to } (yyyy-MM-dd, 양 끝 포함). from = to 이면 그날의 시간대별 가동률 */
   getStatistics: (params) => apiClient.get('/admin/statistics', { params }),
 
   // US-16 권한 관리
-  /** body: { role } */
+  /** params: { loginId, role } (설계서 4장에 없는 보조 API: 권한 변경 대상 찾기) */
+  searchUsers: (params) => apiClient.get('/admin/users', { params }),
+  /** body: { role } — ADMIN 이면 부여, STUDENT 면 회수 */
   updateUserRole: (userId, body) => apiClient.put(`/admin/users/${userId}/role`, body),
 };

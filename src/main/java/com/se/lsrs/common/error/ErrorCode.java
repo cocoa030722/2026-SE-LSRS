@@ -34,7 +34,16 @@ public enum ErrorCode {
 
 	// US-08 내 예약 조회·취소
 	RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다."),
-	RESERVATION_NOT_CANCELLABLE(HttpStatus.CONFLICT, "취소할 수 없는 예약입니다.");
+	RESERVATION_NOT_CANCELLABLE(HttpStatus.CONFLICT, "취소할 수 없는 예약입니다."),
+	/** 학생 취소에 관리자 사유를, 관리자 취소에 학생 사유를 보낸 경우 */
+	INVALID_CANCEL_REASON(HttpStatus.BAD_REQUEST, "선택할 수 없는 취소 사유입니다."),
+
+	// US-15 사용 통계
+	INVALID_STATISTICS_PERIOD(HttpStatus.BAD_REQUEST, "조회 시작일은 종료일보다 늦을 수 없습니다."),
+
+	// US-16 관리자 권한 부여·회수
+	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
+	LAST_ADMIN_REVOKE_NOT_ALLOWED(HttpStatus.CONFLICT, "마지막 남은 관리자의 권한은 회수할 수 없습니다.");
 
 	private final HttpStatus status;
 

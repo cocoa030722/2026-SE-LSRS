@@ -1,12 +1,15 @@
 package com.se.lsrs.user.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import com.se.lsrs.user.domain.Role;
 import com.se.lsrs.user.domain.User;
+import com.se.lsrs.user.domain.UserStatus;
 
 import jakarta.persistence.LockModeType;
 
@@ -19,6 +22,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select u from User u where u.userId = :userId")
 	Optional<User> findByIdForUpdate(Long userId);
+
+	/**
+	 * 해당 역할·상태의 사용자 행을 모두 비관적 잠금으로 조회한다.
+	 * 권한 회수가 동시에 들어와도 마지막 관리자가 남도록 직렬화한다 (US-16 AC3).
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select u from User u where u.role = :role and u.status = :status")
+	List<User> findAllByRoleAndStatusForUpdate(Role role, UserStatus status);
+
+	/** 탈퇴하지 않은 사용자 검색. 조건이 null 이면 그 조건은 무시한다 (US-16 권한 변경 대상 찾기). */
+	@Query("""
+			select u from User u
+			where u.status <> com.se.lsrs.user.domain.UserStatus.WITHDRAWN
+				and (:loginId is null or u.loginId = :loginId)
+				and (:role is null or u.role = :role)
+			order by u.loginId asc
+			""")
+	List<User> searchNotWithdrawn(String loginId, Role role);
 
 	Optional<User> findByLoginId(String loginId);
 
