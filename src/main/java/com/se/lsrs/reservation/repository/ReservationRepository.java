@@ -115,4 +115,43 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 			""")
 	List<OccupiedInterval> findCheckedInIntervals(LocalDateTime from, LocalDateTime to);
 
+	/**
+	 * now 가 [startAt, endAt) 안에 있는 진행 중 예약 전체 (US-12 대시보드). 좌석 수와 상관없이 한 번만 조회한다.
+	 * 체크인 대기(RESERVED, 시작 ≤ now ≤ 시작 + 체크인 가능 시간) 판정은 DashboardService 가 한다.
+	 */
+	@Query("""
+			select new com.se.lsrs.reservation.repository.CurrentSeatReservation(r.seat.seatId, r.status, r.startAt)
+			from Reservation r
+			where r.status in (com.se.lsrs.reservation.domain.ReservationStatus.RESERVED,
+					com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN)
+				and r.startAt <= :now and r.endAt > :now
+			""")
+	List<CurrentSeatReservation> findInProgressAt(LocalDateTime now);
+
+	/**
+	 * 좌석 번호로 now 시점에 그 좌석을 예약·이용 중인 진행 중 예약 (US-13 AC1 좌석 번호 검색). 학생을 함께 읽는다.
+	 */
+	@Query("""
+			select r from Reservation r join fetch r.user
+			where r.seat.seatNo = :seatNo
+				and r.status in (com.se.lsrs.reservation.domain.ReservationStatus.RESERVED,
+					com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN)
+				and r.startAt <= :now and r.endAt > :now
+			""")
+	List<Reservation> findInProgressBySeatNo(String seatNo, LocalDateTime now);
+
+	/**
+	 * 학생들의 진행 중 예약(endAt &gt; now), 시작 시각순. 학생 검색 결과에 붙여 강제 취소(US-14) 대상을 고르게 한다.
+	 * 학생 수와 상관없이 한 번만 조회한다 (US-13).
+	 */
+	@Query("""
+			select r from Reservation r join fetch r.seat
+			where r.user.userId in :userIds
+				and r.status in (com.se.lsrs.reservation.domain.ReservationStatus.RESERVED,
+					com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN)
+				and r.endAt > :now
+			order by r.startAt asc, r.reservationId asc
+			""")
+	List<Reservation> findActiveByUserIds(Collection<Long> userIds, LocalDateTime now);
+
 }

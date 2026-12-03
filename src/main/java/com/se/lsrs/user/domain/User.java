@@ -12,8 +12,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * 회원 (설계서 3장 User). 이용 제한 판정 isRestricted()(US-06 AC3)만 둔다.
- * 생성(US-01)·노쇼 반영 addNoShow()/해제 release()(US-11) 등 동작은 각 담당이 추가한다.
+ * 회원 (설계서 3장 User).
+ *
+ * 노쇼·이용 제한 규칙 (설계서 3장 Business Rules):
+ * - 노쇼 반영은 addNoShow()로만 한다. 스케줄러 자동 취소(US-10)와 패널티를 부여한 관리자 강제 취소(US-14 AC3)가 호출한다.
+ * - 해제는 release()로만 한다(제한 해제 + 카운터 0). 스케줄러 자동 해제와 관리자 수동 해제(US-13 AC2)가 함께 쓴다.
+ * - 노쇼 초기화(US-13 AC4)는 카운터만 0으로 만든다.
  */
 @Entity
 @Table(name = "users")
@@ -80,6 +84,36 @@ public class User {
 	public void changeRole(Role newRole) {
 		this.role = newRole;
 		this.tokenVersion++;
+	}
+
+	/**
+	 * 노쇼 반영 (FR-X-11·12, US-11 AC1·2). 카운터를 1 올리고, 기준 이상이면 now + restrictionDays 까지 이용을 제한한다.
+	 * 이미 제한 중에 기준 이상이 되면 해제 시각을 now 기준으로 다시 정한다.
+	 *
+	 * @param threshold 노쇼 기준 횟수 (정책 NOSHOW_THRESHOLD)
+	 * @param restrictionDays 제한 기간(일) (정책 RESTRICTION_DAYS)
+	 */
+	public void addNoShow(LocalDateTime now, int threshold, int restrictionDays) {
+		this.noShowCount++;
+		if (this.noShowCount >= threshold) {
+			this.restrictedUntil = now.plusDays(restrictionDays);
+		}
+	}
+
+	/** 이용 제한 해제 (US-11 AC2, US-13 AC2). 제한을 풀고 노쇼 카운터를 0으로 되돌린다. */
+	public void release() {
+		this.restrictedUntil = null;
+		this.noShowCount = 0;
+	}
+
+	/** 노쇼 이력 초기화 (US-13 AC4). 카운터만 0으로 만들고 이용 제한은 그대로 둔다. */
+	public void resetNoShowCount() {
+		this.noShowCount = 0;
+	}
+
+	/** 관리자 수동 이용 제한 (US-13 AC2). 해제 시각 검증(현재 이후)은 AdminStudentService 가 한다. */
+	public void setManualRestriction(LocalDateTime until) {
+		this.restrictedUntil = until;
 	}
 
 	public Long getUserId() {

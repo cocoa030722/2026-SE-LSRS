@@ -183,7 +183,7 @@ public class ReservationService {
 			// US-11 이 addNoShow() 와 정책 키(노쇼 기준 횟수·제한 기간)를 추가하면 여기서 호출한다.
 			// 잠금 순서는 예약 행 → User 이다 (설계서 Core Flow). 예:
 			//   User user = userRepository.findByIdForUpdate(reservation.getUser().getUserId()).orElseThrow();
-			//   user.addNoShow(LocalDateTime.now(clock), ...);
+			//   user.addNoShow(LocalDateTime.now(clock), policyService.noShowThreshold(), policyService.restrictionDays());
 			// 그전까지는 예약에 penaltyApplied=true 만 기록한다.
 		}
 

@@ -7,5 +7,7 @@ INSERT IGNORE INTO policy_setting (policy_key, policy_value, updated_at) VALUES
   ('EXAM_DAYS', '1', NOW()),
   ('EXAM_MAX_HOURS', '3', NOW()),
   ('CHECKIN_WINDOW_MIN', '15', NOW()),
+  ('NOSHOW_THRESHOLD', '3', NOW()),
+  ('RESTRICTION_DAYS', '3', NOW()),
   ('OPEN_HOUR', '5', NOW()),
   ('CLOSE_HOUR', '24', NOW());
