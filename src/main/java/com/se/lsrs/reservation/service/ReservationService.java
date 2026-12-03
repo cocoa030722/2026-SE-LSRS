@@ -178,13 +178,12 @@ public class ReservationService {
 		}
 
 		if (applyPenalty) {
-			// TODO(US-11): 노쇼 카운터 +1 은 아직 연결하지 않았다 (US-14 AC3 미완).
-			// 설계서 3장: 노쇼 반영은 User.addNoShow(now, policy)로만 한다(카운터 +1, 기준 이상이면 이용 제한).
-			// US-11 이 addNoShow() 와 정책 키(노쇼 기준 횟수·제한 기간)를 추가하면 여기서 호출한다.
-			// 잠금 순서는 예약 행 → User 이다 (설계서 Core Flow). 예:
-			//   User user = userRepository.findByIdForUpdate(reservation.getUser().getUserId()).orElseThrow();
-			//   user.addNoShow(LocalDateTime.now(clock), policyService.noShowThreshold(), policyService.restrictionDays());
-			// 그전까지는 예약에 penaltyApplied=true 만 기록한다.
+			// AC3: 노쇼 1회 반영 (US-11). 노쇼 반영은 User.addNoShow() 로만 한다(카운터 +1, 기준 이상이면 이용 제한).
+			// 잠금 순서는 예약 행(위 조건부 UPDATE) → User 이다 (설계서 Core Flow).
+			User student = userRepository.findByIdForUpdate(reservation.getUser().getUserId())
+				.orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+			student.addNoShow(LocalDateTime.now(clock), policyService.noShowThreshold(),
+					policyService.restrictionDays());
 		}
 
 		Reservation cancelled = reservationRepository.findById(reservationId).orElseThrow();

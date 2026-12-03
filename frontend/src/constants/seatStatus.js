@@ -4,7 +4,7 @@
  * - 관리자 축소 그리드 3종: FR-A-02 / US-12 AC2
  *
  * 학생 그리드 4종은 백엔드 SeatStatus 와 같다 (GET /api/seats 의 status).
- * TODO(US-12): 관리자 축소 그리드 코드 값은 가칭이다. 백엔드 응답 스키마가 확정되면 값을 맞춘다.
+ * 관리자 축소 그리드 3종은 백엔드 DashboardSeatStatus 와 같다 (GET /api/admin/dashboard 의 seatGrid[].status).
  */
 export const SeatStatus = Object.freeze({
   AVAILABLE: 'AVAILABLE',
@@ -21,13 +21,13 @@ export const SEAT_STATUS_LABEL = Object.freeze({
 });
 
 export const DashboardSeatStatus = Object.freeze({
-  EMPTY: 'EMPTY',
+  AVAILABLE: 'AVAILABLE',
   IN_USE: 'IN_USE',
-  CHECKIN_PENDING: 'CHECKIN_PENDING',
+  WAITING: 'WAITING',
 });
 
 export const DASHBOARD_SEAT_STATUS_LABEL = Object.freeze({
-  [DashboardSeatStatus.EMPTY]: '빈 좌석',
+  [DashboardSeatStatus.AVAILABLE]: '빈 좌석',
   [DashboardSeatStatus.IN_USE]: '사용 중',
-  [DashboardSeatStatus.CHECKIN_PENDING]: '체크인 대기',
+  [DashboardSeatStatus.WAITING]: '체크인 대기',
 });

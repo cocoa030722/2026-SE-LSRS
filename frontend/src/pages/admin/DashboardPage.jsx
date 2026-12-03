@@ -10,6 +10,7 @@ const DASHBOARD_REFRESH_MS = 30_000;
  * 실시간 이용 현황 대시보드 (US-12, Sprint 2)
  *
  * 데이터 흐름(예정): adminApi.getDashboard() 를 useAutoRefresh(fn, DASHBOARD_REFRESH_MS)로 주기 호출 (AC3)
+ * 응답: { summary: { totalSeats, inUseSeats, availableSeats, waitingSeats, utilizationRate }, seatGrid: [...] }
  */
 export default function DashboardPage() {
   // TODO(US-12): 위 데이터 흐름 구현
@@ -18,8 +19,8 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title="대시보드" stories={['US-12']} />
-      <DashboardSummary summary={dashboard} />
-      <MiniSeatGrid seats={dashboard?.seats ?? []} />
+      <DashboardSummary summary={dashboard?.summary ?? null} />
+      <MiniSeatGrid seats={dashboard?.seatGrid ?? []} />
     </>
   );
 }

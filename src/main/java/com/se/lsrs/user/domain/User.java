@@ -89,6 +89,7 @@ public class User {
 	/**
 	 * 노쇼 반영 (FR-X-11·12, US-11 AC1·2). 카운터를 1 올리고, 기준 이상이면 now + restrictionDays 까지 이용을 제한한다.
 	 * 이미 제한 중에 기준 이상이 되면 해제 시각을 now 기준으로 다시 정한다.
+	 * 단, 관리자가 더 늦게 설정한 수동 제한(US-13 AC2)은 줄이지 않는다.
 	 *
 	 * @param threshold 노쇼 기준 횟수 (정책 NOSHOW_THRESHOLD)
 	 * @param restrictionDays 제한 기간(일) (정책 RESTRICTION_DAYS)
@@ -96,7 +97,10 @@ public class User {
 	public void addNoShow(LocalDateTime now, int threshold, int restrictionDays) {
 		this.noShowCount++;
 		if (this.noShowCount >= threshold) {
-			this.restrictedUntil = now.plusDays(restrictionDays);
+			LocalDateTime until = now.plusDays(restrictionDays);
+			if (this.restrictedUntil == null || this.restrictedUntil.isBefore(until)) {
+				this.restrictedUntil = until;
+			}
 		}
 	}
 
