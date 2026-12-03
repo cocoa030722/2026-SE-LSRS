@@ -122,6 +122,16 @@ public class PolicyService {
 		return policy.examPeriod() ? "시험 기간" : "평상시";
 	}
 
+	/** 노쇼 기준 횟수 (NOSHOW_THRESHOLD, US-11 AC2·4). User.addNoShow() 에 넘긴다. */
+	public int noShowThreshold() {
+		return getInt(PolicyKey.NOSHOW_THRESHOLD);
+	}
+
+	/** 이용 제한 기간(일) (RESTRICTION_DAYS, US-11 AC2·4). User.addNoShow() 에 넘긴다. */
+	public int restrictionDays() {
+		return getInt(PolicyKey.RESTRICTION_DAYS);
+	}
+
 	/** 정수형 정책 값. 값이 없거나 숫자가 아니면 설정 오류다. */
 	public int getInt(PolicyKey key) {
 		String value = policySettingRepository.findById(key.name())

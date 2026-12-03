@@ -41,6 +41,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 			""")
 	List<User> searchNotWithdrawn(String loginId, Role role);
 
+	/** 탈퇴하지 않은 학생 검색, 학번순. loginId 가 null 이면 전체 (US-13 AC1) */
+	@Query("""
+			select u from User u
+			where u.role = com.se.lsrs.user.domain.Role.STUDENT
+				and u.status <> com.se.lsrs.user.domain.UserStatus.WITHDRAWN
+				and (:loginId is null or u.loginId = :loginId)
+			order by u.loginId asc
+			""")
+	List<User> searchStudents(String loginId);
+
 	Optional<User> findByLoginId(String loginId);
 
 	Optional<User> findByEmail(String email);

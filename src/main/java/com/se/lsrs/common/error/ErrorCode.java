@@ -38,6 +38,10 @@ public enum ErrorCode {
 	/** 학생 취소에 관리자 사유를, 관리자 취소에 학생 사유를 보낸 경우 */
 	INVALID_CANCEL_REASON(HttpStatus.BAD_REQUEST, "선택할 수 없는 취소 사유입니다."),
 
+	// US-13 학생·이용 제한 관리
+	/** AC3: 제한 상태(restrictedUntil &gt; now)가 아닌 학생의 제한 해제 요청 */
+	USER_NOT_RESTRICTED(HttpStatus.BAD_REQUEST, "이용 제한 상태가 아닌 학생입니다."),
+
 	// US-15 사용 통계
 	INVALID_STATISTICS_PERIOD(HttpStatus.BAD_REQUEST, "조회 시작일은 종료일보다 늦을 수 없습니다."),
 
