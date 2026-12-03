@@ -105,7 +105,9 @@ class Us14Us15Us16IntegrationTest {
 		assertThat(queryInt(
 				"select count(*) from reservation where seat_id = 1 and status in ('RESERVED','CHECKED_IN') and start_at < '2026-12-02 15:00:00' and end_at > '2026-12-02 13:00:00'"))
 			.isZero();
-		// TODO(US-11): addNoShow() 연결 후 no_show_count = 1 검증을 추가한다 (US-14 AC3)
+		// AC3: 패널티를 부여하면 학생에게 노쇼 1회가 반영된다 (US-11 addNoShow). 기준(3회) 미만이라 제한은 없다
+		assertThat(queryInt("select no_show_count from users where user_id = 1")).isOne();
+		assertThat(queryInt("select count(*) from users where user_id = 1 and restricted_until is null")).isOne();
 
 		// AC4: 이미 취소된 예약·없는 예약은 거부
 		mockMvc.perform(put("/api/admin/reservations/20/cancel").contentType(MediaType.APPLICATION_JSON)

@@ -100,4 +100,30 @@ class UserTest {
 		assertThat(student.isRestricted(NOW.plusDays(9))).isTrue();
 	}
 
+	@Test
+	@DisplayName("US-13·14 연동: 기준 도달 노쇼가 관리자가 더 길게 설정한 수동 제한을 줄이지 않는다")
+	void noShowDoesNotShortenLongerManualRestriction() {
+		student.addNoShow(NOW, THRESHOLD, RESTRICTION_DAYS);
+		student.addNoShow(NOW, THRESHOLD, RESTRICTION_DAYS);
+		LocalDateTime manualUntil = NOW.plusDays(30);
+		student.setManualRestriction(manualUntil);
+
+		student.addNoShow(NOW, THRESHOLD, RESTRICTION_DAYS);
+
+		assertThat(student.getNoShowCount()).isEqualTo(3);
+		assertThat(student.getRestrictedUntil()).isEqualTo(manualUntil);
+	}
+
+	@Test
+	@DisplayName("AC2: 제한 중 노쇼가 또 나면 해제 시각을 그 시각 + 3일로 늘린다")
+	void noShowWhileRestrictedExtends() {
+		for (int i = 0; i < THRESHOLD; i++) {
+			student.addNoShow(NOW, THRESHOLD, RESTRICTION_DAYS);
+		}
+
+		student.addNoShow(NOW.plusDays(1), THRESHOLD, RESTRICTION_DAYS);
+
+		assertThat(student.getRestrictedUntil()).isEqualTo(NOW.plusDays(4));
+	}
+
 }

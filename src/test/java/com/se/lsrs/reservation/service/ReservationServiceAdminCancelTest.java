@@ -110,17 +110,36 @@ class ReservationServiceAdminCancelTest {
 	}
 
 	@Test
-	@DisplayName("AC3: 패널티 '부여'를 고르면 예약에 penaltyApplied=true 가 기록된다 (노쇼 카운터 연결은 US-11 이후)")
-	void recordsPenaltyFlag() {
+	@DisplayName("AC3: 패널티 '부여'를 고르면 penaltyApplied=true 가 기록되고 학생에게 노쇼 1회가 반영된다 (US-11)")
+	void recordsPenaltyAndAddsNoShow() {
 		Reservation before = reservation(ReservationStatus.RESERVED, null, false);
+		given(before.getUser().getUserId()).willReturn(7L);
 		Reservation after = reservation(ReservationStatus.CANCELLED, CancelReason.RULE_VIOLATION, true);
 		given(reservationRepository.findById(1L)).willReturn(Optional.of(before), Optional.of(after));
 		given(reservationRepository.cancelByAdmin(1L, CancelReason.RULE_VIOLATION, true)).willReturn(1);
+		User student = mock(User.class);
+		given(userRepository.findByIdForUpdate(7L)).willReturn(Optional.of(student));
+		given(policyService.noShowThreshold()).willReturn(3);
+		given(policyService.restrictionDays()).willReturn(3);
 
 		AdminCancelResponse result = reservationService.cancelByAdmin(1L, CancelReason.RULE_VIOLATION, true);
 
 		verify(reservationRepository).cancelByAdmin(1L, CancelReason.RULE_VIOLATION, true);
+		verify(student).addNoShow(NOW, 3, 3);
 		assertThat(result.penaltyApplied()).isTrue();
+	}
+
+	@Test
+	@DisplayName("AC3: 패널티 '부여 안 함'이면 학생의 노쇼는 바뀌지 않는다")
+	void noPenaltyKeepsNoShow() {
+		Reservation before = reservation(ReservationStatus.RESERVED, null, false);
+		Reservation after = reservation(ReservationStatus.CANCELLED, CancelReason.OTHER, false);
+		given(reservationRepository.findById(1L)).willReturn(Optional.of(before), Optional.of(after));
+		given(reservationRepository.cancelByAdmin(1L, CancelReason.OTHER, false)).willReturn(1);
+
+		reservationService.cancelByAdmin(1L, CancelReason.OTHER, false);
+
+		verifyNoInteractions(userRepository);
 	}
 
 	@ParameterizedTest
