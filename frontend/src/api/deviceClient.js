@@ -11,3 +11,15 @@ export const deviceClient = axios.create({
   baseURL: env.apiBaseUrl,
   headers: { 'Content-Type': 'application/json' },
 });
+
+/**
+ * US-09: 키오스크 단말기 인증 헤더 추가
+ * 로컬 개발 및 시연용
+ */
+deviceClient.interceptors.request.use((config) => {
+  if (env.deviceKey) {
+    config.headers['X-Device-Key'] = env.deviceKey;
+  }
+
+  return config;
+});

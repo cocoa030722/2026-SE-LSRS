@@ -9,7 +9,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 
+import com.se.lsrs.user.security.DeviceKeyFilter;
 import com.se.lsrs.user.repository.UserRepository;
 import com.se.lsrs.user.security.JwtAuthenticationFilter;
 import com.se.lsrs.user.security.JwtProvider;
@@ -29,7 +32,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
 	    HttpSecurity http,
             JwtProvider jwtProvider,
-            UserRepository userRepository) throws Exception {
+            UserRepository userRepository,
+        @Value("${app.device.key:}") String deviceKey) throws Exception {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
@@ -38,7 +42,15 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                    // US-09: 단말기 인증을 통과한 요청만 체크인 허용
+                    .requestMatchers(HttpMethod.POST, "/api/check-ins")
+                    .hasRole("DEVICE")
+
+                    // 그 외 체크인 경로는 차단
+                    .requestMatchers("/api/check-ins", "/api/check-ins/**")
+                    .denyAll()
+
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
 	)
             .exceptionHandling(exception -> exception
@@ -60,6 +72,10 @@ public class SecurityConfig {
             .addFilterBefore(
                 new JwtAuthenticationFilter(jwtProvider, userRepository),
                 UsernamePasswordAuthenticationFilter.class
+            )
+                .addFilterBefore(
+                        new DeviceKeyFilter(deviceKey),
+                        UsernamePasswordAuthenticationFilter.class
             );
 
         return http.build();
