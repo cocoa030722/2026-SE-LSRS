@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.se.lsrs.common.error.BusinessException;
 import com.se.lsrs.common.error.ErrorCode;
@@ -23,14 +24,70 @@ public class UserService {
     private final UserRepository userRepository;
     private final ReservationRepository reservationRepository;
     private final Clock clock;
+    private final PasswordEncoder passwordEncoder;
 
     public UserService(UserRepository userRepository,
                        ReservationRepository reservationRepository,
-                       Clock clock) {
+                       Clock clock,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.reservationRepository = reservationRepository;
         this.clock = clock;
+        this.passwordEncoder = passwordEncoder;
     }
+
+
+    /**
+     * US-03 비밀번호 변경
+     * 현재 비밀번호 검증 후 새 비밀번호를 암호화해 저장한다.
+     * 변경 시 기존 JWT 토큰을 무효화한다.
+     */
+    @Transactional
+    public void changePassword(String loginId,
+                               String currentPassword,
+                               String newPassword) {
+
+        // 1. 입력값 확인
+        if (loginId == null || loginId.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        if (currentPassword == null || currentPassword.isBlank()
+                || newPassword == null || newPassword.isBlank()) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT,
+                    "현재 비밀번호와 새 비밀번호를 모두 입력해주세요.");
+        }
+
+        // 2. 로그인 사용자 조회
+        Long userId = userRepository.findByLoginId(loginId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.UNAUTHENTICATED))
+                .getUserId();
+
+        // 3. 사용자 정보를 잠금 상태로 조회
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.UNAUTHENTICATED));
+
+        // 4. 현재 비밀번호 확인
+        if (!passwordEncoder.matches(
+                currentPassword, user.getPasswordHash())) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT,
+                    "현재 비밀번호가 올바르지 않습니다.");
+        }
+
+        // 5. 새 비밀번호 규칙 검증
+        AuthService.validatePassword(newPassword);
+
+        // 6. 새 비밀번호 암호화
+        String encodedPassword = passwordEncoder.encode(newPassword);
+
+        // 7. 비밀번호 변경 및 기존 JWT 무효화
+        user.changePassword(encodedPassword);
+    }
+
 
     /**
      * 회원 탈퇴 (US-04). 진행 중 예약(RESERVED·CHECKED_IN)이 있거나 이용 제한(패널티) 중이면 거부한다 (AC2).
