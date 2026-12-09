@@ -51,7 +51,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 			""")
 	List<User> searchStudents(String loginId);
 
-	Optional<User> findByLoginId(String loginId);
+    Optional<User> findByLoginId(String loginId);
+
+    /** 로그인/Refresh 발급 도중 비밀번호·권한 변경과 경합 방지. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.loginId = :loginId")
+    Optional<User> findByLoginIdForUpdate(@org.springframework.data.repository.query.Param("loginId") String loginId);
 
 	Optional<User> findByEmail(String email);
 

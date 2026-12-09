@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
@@ -25,6 +26,7 @@ import com.se.lsrs.user.domain.Role;
 import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.domain.UserStatus;
 import com.se.lsrs.user.repository.UserRepository;
+import com.se.lsrs.user.repository.RefreshTokenRepository;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -42,10 +44,13 @@ class UserServiceTest {
 	@Mock
 	private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+
 	private UserService service() {
 		return new UserService(userRepository, reservationRepository,
 				Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE),
-				passwordEncoder);
+				passwordEncoder, refreshTokenRepository);
 	}
 
 	private User studentWithId() {
@@ -67,6 +72,7 @@ class UserServiceTest {
 		assertThat(user.getLoginId()).isEqualTo("WITHDRAWN_4");
 		assertThat(user.getEmail()).isEqualTo("WITHDRAWN_4@deleted.com");
 		assertThat(user.getTokenVersion()).isEqualTo(2);
+        verify(refreshTokenRepository).deleteByUserId(4L);
 	}
 
 	@Test
@@ -117,6 +123,7 @@ class UserServiceTest {
 		// then
 		assertThat(user.getPasswordHash()).isEqualTo("new-hash");
 		assertThat(user.getTokenVersion()).isEqualTo(2);
+        verify(refreshTokenRepository).deleteByUserId(4L);
 	}
 
 	/**
