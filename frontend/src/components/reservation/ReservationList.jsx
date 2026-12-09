@@ -2,6 +2,8 @@ import EmptyState from '../common/EmptyState.jsx';
 import { RESERVATION_STATUS_LABEL } from '../../constants/reservationStatus.js';
 import { cancelReasonLabel } from '../../constants/cancelReasons.js';
 import { formatTimeRange } from '../../utils/format.js';
+import { Link } from 'react-router';
+import { paths } from '../../router/paths.js';
 
 /**
  * 예약 이력 목록 (FR-R-20, US-08 AC1). 서버가 최신순으로 내려준 순서를 그대로 보여 준다.
@@ -41,8 +43,22 @@ export default function ReservationList({ reservations, emptyMessage, onCancel }
             </td>
             <td>{reservation.cancelReason ? cancelReasonLabel(reservation.cancelReason) : '-'}</td>
             <td>
+              {/* US-09: 예약 QR 코드 상세 화면 이동 */}
+              {reservation.status === 'RESERVED' && (
+                <Link
+                  to={paths.reservationDetail(reservation.reservationId)}
+                  style={{ marginRight: '12px' }}
+                >
+                  QR 보기
+                </Link>
+              )}
+
+              {/* US-08: 기존 예약 취소 기능 유지 */}
               {reservation.cancellable && (
-                <button type="button" onClick={() => onCancel(reservation)}>
+                <button
+                  type="button"
+                  onClick={() => onCancel(reservation)}
+                >
                   취소
                 </button>
               )}

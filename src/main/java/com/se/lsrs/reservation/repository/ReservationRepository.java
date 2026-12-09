@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.se.lsrs.reservation.domain.CancelReason;
 import com.se.lsrs.reservation.domain.Reservation;
@@ -153,5 +154,74 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 			order by r.startAt asc, r.reservationId asc
 			""")
 	List<Reservation> findActiveByUserIds(Collection<Long> userIds, LocalDateTime now);
+
+
+	/**
+	 * US-09 QR 체크인.
+	 * 상태가 RESERVED이고 체크인 가능 시간일 때만
+	 * CHECKED_IN으로 변경한다.
+	 *
+	 * @return 변경된 예약 수 (성공하면 1, 실패하면 0)
+	 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("""
+        update Reservation r
+        set r.status =
+            com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN,
+            r.checkedInAt = :now
+        where r.reservationId = :reservationId
+            and r.status =
+                com.se.lsrs.reservation.domain.ReservationStatus.RESERVED
+            and r.startAt <= :now
+            and r.startAt >= :earliestStart
+            and r.endAt > :now
+        """)
+	int checkIn(
+			Long reservationId,
+			LocalDateTime now,
+			LocalDateTime earliestStart);
+
+
+	/**
+	 * US-10: 체크인 허용 시간이 지난 RESERVED 예약 ID 조회.
+	 *
+	 * 예: 현재 14:16, 허용 시간 15분이면
+	 * 14:01 이전에 시작한 예약이 대상이다.
+	 */
+	@Query("""
+    select r.reservationId
+    from Reservation r
+    where r.status =
+        com.se.lsrs.reservation.domain.ReservationStatus.RESERVED
+      and r.startAt < :cutoff
+    order by r.startAt asc, r.reservationId asc
+    """)
+	List<Long> findExpiredReservedIds(
+			@Param("cutoff") LocalDateTime cutoff);
+
+	/**
+	 * US-10: 노쇼 예약 자동 취소.
+	 *
+	 * RESERVED 상태이며 체크인 마감 시간이 지난 경우에만
+	 * AUTO_CANCELLED로 변경한다.
+	 *
+	 * @return 변경된 예약 수. 성공 1, 실패 0
+	 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("""
+    update Reservation r
+    set r.status =
+        com.se.lsrs.reservation.domain.ReservationStatus.AUTO_CANCELLED,
+        r.canceledBy =
+        com.se.lsrs.reservation.domain.CanceledBy.SYSTEM,
+        r.penaltyApplied = true
+    where r.reservationId = :reservationId
+      and r.status =
+        com.se.lsrs.reservation.domain.ReservationStatus.RESERVED
+      and r.startAt < :cutoff
+    """)
+	int autoCancelNoShow(
+			@Param("reservationId") Long reservationId,
+			@Param("cutoff") LocalDateTime cutoff);
 
 }

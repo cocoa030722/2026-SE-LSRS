@@ -70,7 +70,16 @@ public class User {
         this.status = UserStatus.ACTIVE;
     }
 
-    public void withdraw() {
+	/**
+	 * US-03 비밀번호 변경
+	 * 비밀번호 변경 시 기존 JWT를 무효화한다.
+	 */
+	public void changePassword(String newPasswordHash) {
+		this.passwordHash = newPasswordHash;
+		this.tokenVersion++;
+	}
+
+	public void withdraw() {
         this.status = UserStatus.WITHDRAWN;
         this.loginId = "WITHDRAWN_" + this.userId;
         this.email = "WITHDRAWN_" + this.userId + "@deleted.com";

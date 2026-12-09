@@ -87,4 +87,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 "{\"code\":\"UNAUTHENTICATED\",\"message\":\"유효하지 않은 인증 토큰입니다.\"}"
         );
     }
+
+    /**
+     * US-09: 키오스크 체크인 요청은 JWT 검사 제외.
+     * DeviceKeyFilter에서 단말기 키로 인증한다.
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return "POST".equals(request.getMethod())
+                && "/api/check-ins".equals(request.getServletPath());
+    }
 }

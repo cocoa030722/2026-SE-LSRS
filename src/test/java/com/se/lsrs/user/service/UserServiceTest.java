@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -38,9 +39,13 @@ class UserServiceTest {
 	@Mock
 	private ReservationRepository reservationRepository;
 
+	@Mock
+	private PasswordEncoder passwordEncoder;
+
 	private UserService service() {
 		return new UserService(userRepository, reservationRepository,
-				Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE));
+				Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE),
+				passwordEncoder);
 	}
 
 	private User studentWithId() {
@@ -85,6 +90,83 @@ class UserServiceTest {
 		assertThatThrownBy(() -> service().withdraw("20260004")).isInstanceOf(BusinessException.class)
 			.hasMessageContaining("패널티");
 		assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+	}
+
+	/**
+	 * US-03 AC1
+	 * 올바른 현재 비밀번호를 입력하면 새 비밀번호로 변경하고
+	 * 기존 JWT를 무효화한다.
+	 */
+	@Test
+	void 올바른_비밀번호면_변경하고_기존_토큰을_무효화한다_US03_AC1() {
+		// given
+		User user = studentWithId();
+
+		given(passwordEncoder.matches("OldPass123!", "hash"))
+				.willReturn(true);
+		given(passwordEncoder.encode("NewPass123!"))
+				.willReturn("new-hash");
+
+		// when
+		service().changePassword(
+				"20260004",
+				"OldPass123!",
+				"NewPass123!"
+		);
+
+		// then
+		assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+		assertThat(user.getTokenVersion()).isEqualTo(2);
+	}
+
+	/**
+	 * US-03 AC2
+	 * 현재 비밀번호가 틀리면 변경을 거부한다.
+	 */
+	@Test
+	void 현재_비밀번호가_틀리면_변경을_거부한다_US03_AC2() {
+		// given
+		User user = studentWithId();
+
+		given(passwordEncoder.matches("WrongPass123!", "hash"))
+				.willReturn(false);
+
+		// when & then
+		assertThatThrownBy(() -> service().changePassword(
+				"20260004",
+				"WrongPass123!",
+				"NewPass123!"
+		))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("현재 비밀번호가 올바르지 않습니다.");
+
+		assertThat(user.getPasswordHash()).isEqualTo("hash");
+		assertThat(user.getTokenVersion()).isEqualTo(1);
+	}
+
+	/**
+	 * US-03 AC2
+	 * 새 비밀번호가 규칙에 맞지 않으면 변경을 거부한다.
+	 */
+	@Test
+	void 새_비밀번호가_규칙에_맞지_않으면_변경을_거부한다_US03_AC2() {
+		// given
+		User user = studentWithId();
+
+		given(passwordEncoder.matches("OldPass123!", "hash"))
+				.willReturn(true);
+
+		// when & then
+		assertThatThrownBy(() -> service().changePassword(
+				"20260004",
+				"OldPass123!",
+				"1234"
+		))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("보완할 항목");
+
+		assertThat(user.getPasswordHash()).isEqualTo("hash");
+		assertThat(user.getTokenVersion()).isEqualTo(1);
 	}
 
 }

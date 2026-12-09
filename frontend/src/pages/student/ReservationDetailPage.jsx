@@ -1,28 +1,141 @@
-import { useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+
 import PageHeader from '../../components/common/PageHeader.jsx';
-import Placeholder from '../../components/common/Placeholder.jsx';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import ReservationQrCode from '../../components/qr/ReservationQrCode.jsx';
 
+import { reservationApi } from '../../api/reservationApi.js';
+import { RESERVATION_STATUS_LABEL } from '../../constants/reservationStatus.js';
+import { formatTimeRange } from '../../utils/format.js';
+import { parseApiError } from '../../utils/apiError.js';
+import { paths } from '../../router/paths.js';
+
 /**
- * 예약 완료·상세 + QR (US-06 AC1, US-09 AC1)
- * 예약 생성 직후 확인 화면과 내 예약 상세를 같은 화면으로 쓴다.
- *
- * 데이터 흐름(예정): reservationApi.getById(reservationId) → reservation (본인만, US-02 AC5)
+ * US-06 AC1, US-09 AC1
+ * 본인 예약 상세 정보 및 QR 코드 표시
  */
 export default function ReservationDetailPage() {
+
+  // URL에서 예약 ID 가져오기
   const { reservationId } = useParams();
-  // TODO(US-06·09): 예약 상세 조회. QR 토큰은 응답에서 꺼낸다(Sprint 2).
-  const reservation = null;
+
+  // 예약 상세 정보
+  const [reservation, setReservation] = useState(null);
+
+  // API 요청 상태
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  /**
+   * 예약 상세 페이지에 들어왔을 때
+   * 서버에서 예약 정보와 QR 토큰을 조회한다.
+   */
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadReservation = async () => {
+      setLoading(true);
+      setError(null);
+      setReservation(null);
+
+      try {
+        const response = await reservationApi.getById(
+          reservationId
+        );
+
+        if (!cancelled) {
+          setReservation(response.data);
+        }
+
+      } catch (e) {
+        if (!cancelled) {
+          setError(parseApiError(e));
+        }
+
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadReservation();
+
+    return () => {
+      cancelled = true;
+    };
+
+  }, [reservationId]);
 
   return (
     <>
-      <PageHeader title={`예약 상세 #${reservationId}`} stories={['US-06', 'US-09']} />
-      <Placeholder
-        name="ReservationSummary"
-        story="US-06"
-        todos={['좌석 번호, 날짜·시간대, 상태 표시 (US-06 AC1)']}
+      <PageHeader
+        title={`예약 상세 #${reservationId}`}
+        stories={['US-06', 'US-09']}
       />
-      <ReservationQrCode qrToken={reservation?.qrToken ?? null} />
+
+      {loading ? (
+        <p className="loading">
+          예약 정보를 불러오는 중…
+        </p>
+      ) : error ? (
+        <ErrorMessage error={error} />
+      ) : reservation ? (
+        <>
+          {/* 예약 상세 정보 */}
+          <section className="panel">
+            <h3>예약 정보</h3>
+
+            <p>
+              <strong>예약 번호:</strong>{' '}
+              {reservation.reservationId}
+            </p>
+
+            <p>
+              <strong>좌석 번호:</strong>{' '}
+              {reservation.seatNo}
+            </p>
+
+            <p>
+              <strong>예약 시간:</strong>{' '}
+              {formatTimeRange(
+                reservation.startAt,
+                reservation.endAt
+              )}
+            </p>
+
+            <p>
+              <strong>예약 상태:</strong>{' '}
+              {RESERVATION_STATUS_LABEL[
+                reservation.status
+              ] ?? reservation.status}
+            </p>
+
+            <p>
+              <strong>QR 체크인:</strong>{' '}
+              {reservation.qrToken
+                ? 'QR 사용 가능'
+                : 'QR 사용 불가'}
+            </p>
+          </section>
+
+          {/* US-09: QR 코드 표시 */}
+          <ReservationQrCode
+            qrToken={reservation.qrToken}
+          />
+        </>
+      ) : (
+        <p className="hint">
+          예약 정보를 찾을 수 없습니다.
+        </p>
+      )}
+
+      <p>
+        <Link to={paths.myReservations}>
+          내 예약으로 돌아가기
+        </Link>
+      </p>
     </>
   );
 }

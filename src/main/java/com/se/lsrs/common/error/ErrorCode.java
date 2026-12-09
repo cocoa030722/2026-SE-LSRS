@@ -38,6 +38,12 @@ public enum ErrorCode {
 	/** 학생 취소에 관리자 사유를, 관리자 취소에 학생 사유를 보낸 경우 */
 	INVALID_CANCEL_REASON(HttpStatus.BAD_REQUEST, "선택할 수 없는 취소 사유입니다."),
 
+	// US-09 QR 체크인
+	CHECKIN_INVALID_QR(HttpStatus.BAD_REQUEST, "유효하지 않은 QR 코드입니다."),
+	CHECKIN_TOO_EARLY(HttpStatus.CONFLICT, "예약 시작 전에는 체크인할 수 없습니다."),
+	CHECKIN_WINDOW_CLOSED(HttpStatus.CONFLICT, "체크인 가능 시간이 지났습니다."),
+	CHECKIN_ALREADY_PROCESSED(HttpStatus.CONFLICT, "이미 처리된 예약입니다."),
+
 	// US-13 학생·이용 제한 관리
 	/** AC3: 제한 상태(restrictedUntil &gt; now)가 아닌 학생의 제한 해제 요청 */
 	USER_NOT_RESTRICTED(HttpStatus.BAD_REQUEST, "이용 제한 상태가 아닌 학생입니다."),
