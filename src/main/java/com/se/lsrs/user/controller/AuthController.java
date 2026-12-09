@@ -11,15 +11,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.se.lsrs.user.service.AuthService;
+import com.se.lsrs.user.service.AuthSessionService;
+import com.se.lsrs.user.dto.AuthTokensResponse;
+import org.springframework.http.HttpStatus;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthSessionService authSessionService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthSessionService authSessionService) {
         this.authService = authService;
+        this.authSessionService = authSessionService;
     }
 
     @PostMapping("/signup")
@@ -41,14 +46,21 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, String>> login(
-            @RequestBody Map<String, String> request) {
+    public ResponseEntity<AuthTokensResponse> login(@RequestBody Map<String, String> request) {
+        return ResponseEntity.ok(authSessionService.login(
+                request.get("loginId"), request.get("password")));
+    }
 
-        String loginId = request.get("loginId");
-        String password = request.get("password");
+    /** US-02 AC1: 이전 Refresh Token을 소진하고 새 Access/Refresh 쌍 발급. */
+    @PostMapping("/token/refresh")
+    public ResponseEntity<AuthTokensResponse> refresh(@RequestBody Map<String, String> request) {
+        return ResponseEntity.ok(authSessionService.refresh(request.get("refreshToken")));
+    }
 
-        String accessToken = authService.login(loginId, password);
-
-        return ResponseEntity.ok(Map.of("accessToken", accessToken));
+    /** US-02 AC3: 현재 세션의 Refresh Token을 서버에서 폐기. */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody Map<String, String> request) {
+        authSessionService.logout(request.get("refreshToken"));
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

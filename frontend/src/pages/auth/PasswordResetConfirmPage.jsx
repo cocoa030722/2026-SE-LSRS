@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import { authApi } from '../../api/authApi.js';
+import { tokenStorage } from '../../auth/tokenStorage.js';
 import { paths } from '../../router/paths.js';
 import { parseApiError } from '../../utils/apiError.js';
 
@@ -47,6 +48,8 @@ export default function PasswordResetConfirmPage() {
         newPassword,
       });
 
+      // 재설정 성공 시 이 브라우저에 저장된 기존 세션도 제거.
+      tokenStorage.clear();
       // 변경 성공
       setNewPassword('');
       setConfirmPassword('');

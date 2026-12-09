@@ -21,6 +21,7 @@ import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.domain.UserStatus;
 import com.se.lsrs.user.repository.PasswordResetTokenRepository;
 import com.se.lsrs.user.repository.UserRepository;
+import com.se.lsrs.user.repository.RefreshTokenRepository;
 
 @Service
 public class PasswordResetService {
@@ -34,17 +35,20 @@ public class PasswordResetService {
     private final PasswordResetTokenRepository resetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public PasswordResetService(
             UserRepository userRepository,
             PasswordResetTokenRepository resetTokenRepository,
             PasswordEncoder passwordEncoder,
-            Clock clock) {
+            Clock clock,
+            RefreshTokenRepository refreshTokenRepository) {
 
         this.userRepository = userRepository;
         this.resetTokenRepository = resetTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     /**
@@ -158,6 +162,7 @@ public class PasswordResetService {
 
         // 7. 비밀번호 변경 및 기존 JWT 무효화
         user.changePassword(encodedPassword);
+        refreshTokenRepository.deleteByUserId(user.getUserId());
 
         // 8. 토큰 사용 완료 처리
         resetToken.markUsed(now);

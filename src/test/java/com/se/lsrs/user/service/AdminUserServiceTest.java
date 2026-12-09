@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,7 @@ import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.domain.UserStatus;
 import com.se.lsrs.user.dto.AdminUserResponse;
 import com.se.lsrs.user.repository.UserRepository;
+import com.se.lsrs.user.repository.RefreshTokenRepository;
 
 /** 관리자 권한 부여·회수 (US-16) 단위 테스트 */
 @ExtendWith(MockitoExtension.class)
@@ -31,11 +33,14 @@ class AdminUserServiceTest {
 	@Mock
 	private UserRepository userRepository;
 
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+
 	private AdminUserService adminUserService;
 
 	@BeforeEach
 	void setUp() {
-		adminUserService = new AdminUserService(userRepository);
+		adminUserService = new AdminUserService(userRepository, refreshTokenRepository);
 	}
 
 	private static User user(String loginId, Role role, UserStatus status) {
@@ -56,6 +61,21 @@ class AdminUserServiceTest {
 		assertThat(result.role()).isEqualTo(Role.ADMIN);
 		assertThat(student.getTokenVersion()).isEqualTo(versionBefore + 1);
 	}
+
+    @Test
+    @DisplayName("권한 변경 시 모든 Refresh Token을 폐기한다")
+    void roleChangeRevokesRefreshTokens() {
+        User admin = user("admin1", Role.ADMIN, UserStatus.ACTIVE);
+        User student = user("20260001", Role.STUDENT, UserStatus.ACTIVE);
+        org.springframework.test.util.ReflectionTestUtils.setField(student, "userId", 2L);
+        given(userRepository.findAllByRoleAndStatusForUpdate(Role.ADMIN, UserStatus.ACTIVE))
+                .willReturn(List.of(admin));
+        given(userRepository.findByIdForUpdate(2L)).willReturn(Optional.of(student));
+
+        adminUserService.changeRole(2L, Role.ADMIN);
+
+        verify(refreshTokenRepository).deleteByUserId(2L);
+    }
 
 	@Test
 	@DisplayName("AC2: 관리자가 둘 이상이면 회수되고 tokenVersion 이 오른다")

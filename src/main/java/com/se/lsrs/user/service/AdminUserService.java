@@ -13,6 +13,7 @@ import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.domain.UserStatus;
 import com.se.lsrs.user.dto.AdminUserResponse;
 import com.se.lsrs.user.repository.UserRepository;
+import com.se.lsrs.user.repository.RefreshTokenRepository;
 
 /**
  * 관리자 권한 부여·회수 (US-16, FR-A-13).
@@ -26,9 +27,12 @@ import com.se.lsrs.user.repository.UserRepository;
 public class AdminUserService {
 
 	private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-	public AdminUserService(UserRepository userRepository) {
+	public AdminUserService(UserRepository userRepository,
+                             RefreshTokenRepository refreshTokenRepository) {
 		this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
 	}
 
 	/** 권한 변경 대상 찾기. 탈퇴 계정은 제외한다. 빈 문자열 조건은 조건 없음으로 본다. */
@@ -68,9 +72,7 @@ public class AdminUserService {
 		}
 
 		target.changeRole(newRole);
-		// TODO(US-02): 설계서 3장은 권한 변경 시 RefreshToken 도 모두 폐기한다고 정한다.
-		// RefreshToken(Refresh 7일)은 아직 없다. US-02 가 추가하면 여기서 대상 사용자의 토큰을 폐기한다.
-		// 지금은 tokenVersion 증가로 기존 Access 토큰만 무효화된다.
+        refreshTokenRepository.deleteByUserId(target.getUserId());
 		return AdminUserResponse.from(target);
 	}
 

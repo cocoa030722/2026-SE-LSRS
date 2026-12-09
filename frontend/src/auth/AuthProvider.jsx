@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './authContext.js';
 import { decodeUser, tokenStorage } from './tokenStorage.js';
 import { authApi } from '../api/authApi.js';
+import { refreshSession } from '../api/client.js';
 import { env } from '../config/env.js';
 
 function initialUser() {
@@ -9,9 +10,7 @@ function initialUser() {
   if (token) {
     const restored = decodeUser(token);
     if (restored) return restored;
-    tokenStorage.clear(); // 만료·손상된 토큰
   }
-  // [개발 전용] .env.local 에 VITE_DEV_MOCK_ROLE=STUDENT|ADMIN 이면 토큰 없이 메뉴만 확인한다
   if (env.devMockRole) {
     return { loginId: `dev-${env.devMockRole.toLowerCase()}`, role: env.devMockRole };
   }
@@ -20,22 +19,46 @@ function initialUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(initialUser);
+  const [restoring, setRestoring] = useState(
+    () => !initialUser() && Boolean(tokenStorage.getRefreshToken()),
+  );
 
-  /** US-02 AC1: 로그인 → Access 토큰 저장 → 사용자(역할)를 토큰에서 복원. 실패하면 서버 오류를 그대로 던진다. */
+  // 새로고침 시 Access JWT가 만료되었더라도 Refresh Token이 유효하면 세션 복원.
+  useEffect(() => {
+    if (!restoring) return;
+    let active = true;
+    refreshSession()
+      .then((accessToken) => {
+        if (active) setUser(decodeUser(accessToken));
+      })
+      .catch(() => {
+        tokenStorage.clear();
+        if (active) setUser(null);
+      })
+      .finally(() => { if (active) setRestoring(false); });
+    return () => { active = false; };
+  }, [restoring]);
+
   const login = useCallback(async ({ loginId, password }) => {
     const response = await authApi.login({ loginId, password });
-    const accessToken = response.data?.accessToken;
-    const loggedIn = accessToken ? decodeUser(accessToken) : null;
+    const { accessToken, refreshToken } = response.data ?? {};
+    const loggedIn = accessToken && refreshToken ? decodeUser(accessToken) : null;
     if (!loggedIn) throw new Error('로그인 응답을 해석할 수 없습니다.');
-    tokenStorage.save({ accessToken });
+    tokenStorage.save({ accessToken, refreshToken });
     setUser(loggedIn);
     return loggedIn;
   }, []);
 
-  /** FR-U-14: 저장된 토큰을 지운다 (서버 측 로그아웃 API 는 없다: Sprint 2) */
   const logout = useCallback(async () => {
-    tokenStorage.clear();
-    setUser(null);
+    const refreshToken = tokenStorage.getRefreshToken();
+    try {
+      if (refreshToken) await authApi.logout({ refreshToken });
+    } catch {
+      // 서버 접속 오류가 있더라도 브라우저의 세션은 종료한다.
+    } finally {
+      tokenStorage.clear();
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo(
@@ -43,5 +66,6 @@ export function AuthProvider({ children }) {
     [user, login, logout],
   );
 
+  if (restoring) return <p role="status">로그인 상태 확인 중…</p>;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

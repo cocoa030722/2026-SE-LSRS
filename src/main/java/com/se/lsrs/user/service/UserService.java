@@ -14,6 +14,7 @@ import com.se.lsrs.reservation.domain.ReservationStatus;
 import com.se.lsrs.reservation.repository.ReservationRepository;
 import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.repository.UserRepository;
+import com.se.lsrs.user.repository.RefreshTokenRepository;
 
 @Service
 public class UserService {
@@ -25,15 +26,18 @@ public class UserService {
     private final ReservationRepository reservationRepository;
     private final Clock clock;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public UserService(UserRepository userRepository,
                        ReservationRepository reservationRepository,
                        Clock clock,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       RefreshTokenRepository refreshTokenRepository) {
         this.userRepository = userRepository;
         this.reservationRepository = reservationRepository;
         this.clock = clock;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
 
@@ -86,6 +90,7 @@ public class UserService {
 
         // 7. 비밀번호 변경 및 기존 JWT 무효화
         user.changePassword(encodedPassword);
+        refreshTokenRepository.deleteByUserId(user.getUserId());
     }
 
 
@@ -107,5 +112,6 @@ public class UserService {
         }
 
         user.withdraw();
+        refreshTokenRepository.deleteByUserId(user.getUserId());
     }
 }
