@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.se.lsrs.common.auth.CurrentUserProvider;
 import com.se.lsrs.common.error.BusinessException;
 import com.se.lsrs.common.error.ErrorCode;
+import com.se.lsrs.policy.domain.PolicyKey;
 import com.se.lsrs.policy.service.PolicyService;
 import com.se.lsrs.reservation.domain.ReservationStatus;
 import com.se.lsrs.reservation.repository.ReservationRepository;
@@ -68,6 +69,7 @@ class SeatQueryServiceTest {
 		seatQueryService = new SeatQueryService(seatRepository, reservationRepository, policyService,
 				currentUserProvider, CLOCK);
 		lenient().when(currentUserProvider.currentUserId()).thenReturn(ME);
+		lenient().when(policyService.getInt(PolicyKey.CHECKIN_WINDOW_MIN)).thenReturn(15);
 	}
 
 	private static Seat seat(long id, int col) {
@@ -85,7 +87,7 @@ class SeatQueryServiceTest {
 		LocalDateTime end = DATE.atTime(15, 0);
 		List<Seat> grid = List.of(seat(1, 1), seat(2, 2), seat(3, 3), seat(4, 4), seat(5, 5));
 		given(seatRepository.findAllByActiveTrueOrderByGridRowAscGridColAsc()).willReturn(grid);
-		given(reservationRepository.findActiveOverlapping(start, end, NOW)).willReturn(List.of(
+		given(reservationRepository.findActiveOverlapping(start, end, NOW, NOW.minusMinutes(15))).willReturn(List.of(
 				new SeatOccupancy(2L, ME, ReservationStatus.RESERVED),
 				new SeatOccupancy(3L, OTHER, ReservationStatus.CHECKED_IN),
 				new SeatOccupancy(4L, OTHER, ReservationStatus.RESERVED),
@@ -109,7 +111,7 @@ class SeatQueryServiceTest {
 
 		seatQueryService.getSeats(DATE, "22:00", "24:00");
 
-		verify(reservationRepository).findActiveOverlapping(DATE.atTime(22, 0), DATE.plusDays(1).atStartOfDay(), NOW);
+		verify(reservationRepository).findActiveOverlapping(DATE.atTime(22, 0), DATE.plusDays(1).atStartOfDay(), NOW, NOW.minusMinutes(15));
 	}
 
 	@Test
@@ -118,7 +120,7 @@ class SeatQueryServiceTest {
 			assertThatThrownBy(() -> seatQueryService.getSeats(DATE, bad, "15:00"))
 				.hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_RESERVATION_TIME);
 		}
-		verify(reservationRepository, never()).findActiveOverlapping(any(), any(), any());
+		verify(reservationRepository, never()).findActiveOverlapping(any(), any(), any(), any());
 	}
 
 	@Test

@@ -126,4 +126,37 @@ class UserTest {
 		assertThat(student.getRestrictedUntil()).isEqualTo(NOW.plusDays(4));
 	}
 
+	@Test
+	@DisplayName("AC2: 제한 기간이 끝나면 releaseIfExpired() 가 제한을 풀고 노쇼 카운터를 0으로 만든다")
+	void releaseIfExpiredAfterRestrictionEnds() {
+		for (int i = 0; i < THRESHOLD; i++) {
+			student.addNoShow(NOW, THRESHOLD, RESTRICTION_DAYS);
+		}
+		LocalDateTime until = NOW.plusDays(RESTRICTION_DAYS);
+
+		assertThat(student.releaseIfExpired(until.minusSeconds(1))).isFalse();
+		assertThat(student.getNoShowCount()).isEqualTo(3);
+
+		assertThat(student.releaseIfExpired(until)).isTrue();
+		assertThat(student.getRestrictedUntil()).isNull();
+		assertThat(student.getNoShowCount()).isZero();
+		// 제한이 없는 학생은 바꾸지 않는다
+		assertThat(student.releaseIfExpired(until)).isFalse();
+	}
+
+	@Test
+	@DisplayName("AC2: 자동 해제 전에 노쇼가 나도, 끝난 제한의 카운터를 이어 세지 않아 바로 다시 제한되지 않는다")
+	void noShowAfterExpiredRestrictionStartsFromZero() {
+		for (int i = 0; i < THRESHOLD; i++) {
+			student.addNoShow(NOW, THRESHOLD, RESTRICTION_DAYS);
+		}
+		LocalDateTime afterExpiry = NOW.plusDays(RESTRICTION_DAYS).plusHours(1);
+
+		student.addNoShow(afterExpiry, THRESHOLD, RESTRICTION_DAYS);
+
+		assertThat(student.getNoShowCount()).isEqualTo(1);
+		assertThat(student.getRestrictedUntil()).isNull();
+		assertThat(student.isRestricted(afterExpiry)).isFalse();
+	}
+
 }

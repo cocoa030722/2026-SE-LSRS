@@ -80,22 +80,49 @@ class ReservationRepositoryTest {
 			.isEqualTo(ReservationStatus.CHECKED_IN);
 	}
 
+	/** 체크인 가능 시간(기본 15분)을 뺀 기준 시각. 이보다 먼저 시작한 RESERVED 는 노쇼 확정이라 점유로 보지 않는다 */
+	private static LocalDateTime cutoff(LocalDateTime now) {
+		return now.minusMinutes(15);
+	}
+
+	@Test
+	void 체크인_가능_시간이_지난_RESERVED_는_좌석을_점유하지_않는다_FR_X_13() {
+		// 예약 11: 좌석 2, 학생 1, 12-02 13~15 RESERVED
+		LocalDateTime within = LocalDateTime.of(2026, 12, 2, 13, 15); // 시작 후 15분: 아직 체크인 가능
+		LocalDateTime after = LocalDateTime.of(2026, 12, 2, 13, 16); // 15분 경과: 노쇼 확정, 스케줄러 실행 전
+		LocalDateTime from = LocalDateTime.of(2026, 12, 2, 14, 0);
+		LocalDateTime to = LocalDateTime.of(2026, 12, 2, 15, 0);
+
+		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, from, to, within, cutoff(within))).isTrue();
+		assertThat(reservationRepository.existsActiveOverlapByUser(1L, from, to, within, cutoff(within))).isTrue();
+		assertThat(reservationRepository.findActiveOverlapping(from, to, within, cutoff(within))).hasSize(1);
+
+		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, from, to, after, cutoff(after))).isFalse();
+		assertThat(reservationRepository.existsActiveOverlapByUser(1L, from, to, after, cutoff(after))).isFalse();
+		assertThat(reservationRepository.findActiveOverlapping(from, to, after, cutoff(after))).isEmpty();
+
+		// CHECKED_IN 은 체크인 가능 시간과 상관없이 종료 전까지 점유한다 (예약 10: 좌석 1, 12-01 09~11)
+		LocalDateTime dec1 = LocalDateTime.of(2026, 12, 1, 10, 30);
+		assertThat(reservationRepository.existsActiveOverlapBySeat(1L, dec1, dec1.plusMinutes(30), dec1, cutoff(dec1)))
+			.isTrue();
+	}
+
 	@Test
 	void 좌석_겹침은_맞닿은_구간을_제외하고_진행_중_예약만_센다_US06() {
 		LocalDateTime now = LocalDateTime.of(2026, 12, 1, 10, 0);
 		LocalDateTime dec2 = LocalDateTime.of(2026, 12, 2, 0, 0);
 
 		// 예약 11: 좌석 2, 12-02 13~15 RESERVED
-		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, dec2.withHour(14), dec2.withHour(16), now))
+		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, dec2.withHour(14), dec2.withHour(16), now, cutoff(now)))
 			.isTrue();
-		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, dec2.withHour(15), dec2.withHour(17), now))
+		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, dec2.withHour(15), dec2.withHour(17), now, cutoff(now)))
 			.isFalse();
-		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, dec2.withHour(11), dec2.withHour(13), now))
+		assertThat(reservationRepository.existsActiveOverlapBySeat(2L, dec2.withHour(11), dec2.withHour(13), now, cutoff(now)))
 			.isFalse();
 		// 예약 12: CANCELLED 는 세지 않는다
 		LocalDateTime nov30 = LocalDateTime.of(2026, 11, 30, 0, 0);
 		assertThat(reservationRepository.existsActiveOverlapBySeat(1L, nov30.withHour(9), nov30.withHour(10),
-				nov30.withHour(8)))
+				nov30.withHour(8), cutoff(nov30.withHour(8))))
 			.isFalse();
 	}
 
@@ -105,10 +132,10 @@ class ReservationRepositoryTest {
 
 		// 예약 10: 좌석 1, 12-01 09~11 CHECKED_IN
 		assertThat(reservationRepository.existsActiveOverlapBySeat(1L, dec1.withHour(10), dec1.withHour(12),
-				dec1.withHour(10)))
+				dec1.withHour(10), cutoff(dec1.withHour(10))))
 			.isTrue();
 		assertThat(reservationRepository.existsActiveOverlapBySeat(1L, dec1.withHour(10), dec1.withHour(12),
-				dec1.withHour(11)))
+				dec1.withHour(11), cutoff(dec1.withHour(11))))
 			.isFalse();
 	}
 
@@ -117,9 +144,9 @@ class ReservationRepositoryTest {
 		LocalDateTime now = LocalDateTime.of(2026, 12, 1, 10, 0);
 		LocalDateTime dec2 = LocalDateTime.of(2026, 12, 2, 0, 0);
 
-		assertThat(reservationRepository.existsActiveOverlapByUser(1L, dec2.withHour(14), dec2.withHour(15), now))
+		assertThat(reservationRepository.existsActiveOverlapByUser(1L, dec2.withHour(14), dec2.withHour(15), now, cutoff(now)))
 			.isTrue();
-		assertThat(reservationRepository.existsActiveOverlapByUser(2L, dec2.withHour(14), dec2.withHour(15), now))
+		assertThat(reservationRepository.existsActiveOverlapByUser(2L, dec2.withHour(14), dec2.withHour(15), now, cutoff(now)))
 			.isFalse();
 	}
 
@@ -128,10 +155,10 @@ class ReservationRepositoryTest {
 		LocalDateTime now = LocalDateTime.of(2026, 12, 1, 10, 0);
 
 		assertThat(reservationRepository.findActiveOverlapping(LocalDateTime.of(2026, 12, 1, 10, 0),
-				LocalDateTime.of(2026, 12, 1, 12, 0), now))
+				LocalDateTime.of(2026, 12, 1, 12, 0), now, cutoff(now)))
 			.containsExactly(new SeatOccupancy(1L, 1L, ReservationStatus.CHECKED_IN));
 		assertThat(reservationRepository.findActiveOverlapping(LocalDateTime.of(2026, 12, 2, 5, 0),
-				LocalDateTime.of(2026, 12, 4, 0, 0), now))
+				LocalDateTime.of(2026, 12, 4, 0, 0), now, cutoff(now)))
 			.containsExactlyInAnyOrder(new SeatOccupancy(2L, 1L, ReservationStatus.RESERVED),
 					new SeatOccupancy(2L, 2L, ReservationStatus.RESERVED));
 	}

@@ -29,6 +29,7 @@ import com.se.lsrs.seat.repository.SeatRepository;
  * - 사용 중 = 현재 시각에 걸친 CHECKED_IN 예약의 좌석
  * - 체크인 대기 = RESERVED 이고 시작 ≤ now ≤ 시작 + CHECKIN_WINDOW_MIN (FR-X-01)
  * - 빈 좌석 = 그 외. 체크인 가능 시간이 지난 RESERVED 는 노쇼 자동 취소 대상이라 빈 좌석으로 본다.
+ *   좌석 조회(US-05)·예약 생성(US-06)도 같은 기준으로 이 좌석을 가용으로 본다 (ReservationRepository 참고).
  * - 잔여 좌석 = 활성 좌석 − 사용 중 − 체크인 대기, 현재 가동률 = 사용 중 ÷ 활성 좌석 × 100
  *
  * 조회는 활성 좌석 1회 + 진행 중 예약 1회이고 좌석별 매핑은 메모리에서 한다 (N+1 없음).

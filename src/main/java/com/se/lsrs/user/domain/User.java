@@ -104,6 +104,9 @@ public class User {
 	 * @param restrictionDays 제한 기간(일) (정책 RESTRICTION_DAYS)
 	 */
 	public void addNoShow(LocalDateTime now, int threshold, int restrictionDays) {
+		// 제한 기간이 끝났는데 자동 해제 스케줄러가 아직 돌지 않았으면 먼저 해제한다(카운터 0, US-11 AC2).
+		// 그래야 해제 후 첫 노쇼가 남아 있던 카운터 때문에 바로 다시 제한되지 않는다.
+		releaseIfExpired(now);
 		this.noShowCount++;
 		if (this.noShowCount >= threshold) {
 			LocalDateTime until = now.plusDays(restrictionDays);
@@ -117,6 +120,20 @@ public class User {
 	public void release() {
 		this.restrictedUntil = null;
 		this.noShowCount = 0;
+	}
+
+	/**
+	 * 제한 기간이 끝났으면 해제한다 (FR-X-12, US-11 AC2: 자동 해제 시 카운터 0).
+	 * 자동 해제 스케줄러(RestrictionReleaseService)와 노쇼 반영(addNoShow)이 호출한다.
+	 *
+	 * @return 해제했으면 true
+	 */
+	public boolean releaseIfExpired(LocalDateTime now) {
+		if (restrictedUntil == null || restrictedUntil.isAfter(now)) {
+			return false;
+		}
+		release();
+		return true;
 	}
 
 	/** 노쇼 이력 초기화 (US-13 AC4). 카운터만 0으로 만들고 이용 제한은 그대로 둔다. */

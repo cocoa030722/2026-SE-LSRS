@@ -51,6 +51,9 @@ tasks.named('test') {
 	jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 	// Mockito(PolicyServiceTest 등)가 byte-buddy 에이전트를 동적 로드할 때 나오는 JDK 21 경고 숨김
 	jvmArgs '-XX:+EnableDynamicAgentLoading', '-Xshare:off'
+	// 운영 기본값은 스케줄러 켜짐이다. 테스트 중 10분 주기 작업이 고정 데이터를 바꾸지 않도록 끈다.
+	// 스케줄러 로직은 NoShowService·RestrictionReleaseService 를 직접 호출해 검증한다.
+	systemProperty 'app.noshow.scheduler.enabled', 'false'
 }
 
 // Windows에서 System.out 한글(이메일 인증 토큰 안내)이 깨지지 않도록 bootRun JVM의 콘솔 출력을 UTF-8로 고정 (#8)

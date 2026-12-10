@@ -36,6 +36,7 @@ import com.se.lsrs.policy.service.PolicyService;
 import com.se.lsrs.support.DemoLog;
 import com.se.lsrs.user.domain.User;
 import com.se.lsrs.user.repository.UserRepository;
+import com.se.lsrs.user.service.RestrictionReleaseService;
 
 import jakarta.persistence.EntityManager;
 
@@ -78,6 +79,9 @@ class Us11Us12Us13IntegrationTest {
 
 	@Autowired
 	private UserRepository userRepository;
+
+	@Autowired
+	private RestrictionReleaseService restrictionReleaseService;
 
 	@Autowired
 	private PolicyService policyService;
@@ -338,6 +342,21 @@ class Us11Us12Us13IntegrationTest {
 			.isEqualTo("2026-12-03 10:00");
 
 		mockMvc.perform(delete("/api/admin/students/99/no-show-count")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void US11_제한_기간이_끝나면_자동_해제되고_노쇼_카운터가_0이_된다() {
+		// 학생 5: 제한 기간 지남(11-30 10:00). 카운터가 남아 있는 상황을 만든다. 학생 1: 12-03 까지 제한 중
+		jdbcTemplate.update("update users set no_show_count = 3 where user_id = 5");
+
+		int released = restrictionReleaseService.releaseExpired();
+
+		assertThat(released).isOne();
+		assertThat(queryInt("select count(*) from users where user_id = 5 and restricted_until is null and no_show_count = 0"))
+			.isOne();
+		assertThat(queryInt("select no_show_count from users where user_id = 1")).isEqualTo(3);
+		assertThat(queryString("select date_format(restricted_until, '%Y-%m-%d %H:%i') from users where user_id = 1"))
+			.isEqualTo("2026-12-03 10:00");
 	}
 
 }
