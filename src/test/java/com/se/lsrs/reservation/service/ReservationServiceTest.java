@@ -147,8 +147,8 @@ class ReservationServiceTest {
 			order.verify(seatRepository).findByIdForUpdate(SEAT_ID);
 			order.verify(student).isRestricted(NOW);
 			order.verify(policyService).validateReservation(startAt, endAt);
-			order.verify(reservationRepository).existsActiveOverlapByUser(STUDENT_ID, startAt, endAt, NOW);
-			order.verify(reservationRepository).existsActiveOverlapBySeat(SEAT_ID, startAt, endAt, NOW);
+			order.verify(reservationRepository).existsActiveOverlapByUser(STUDENT_ID, startAt, endAt, NOW, NOW.minusMinutes(15));
+			order.verify(reservationRepository).existsActiveOverlapBySeat(SEAT_ID, startAt, endAt, NOW, NOW.minusMinutes(15));
 			order.verify(reservationRepository).save(any());
 			DemoLog.allowed("E2 정상 예약 → 학생 잠금 → 좌석 잠금 → 이용 제한 → 정책 → 본인 겹침 → 좌석 겹침 → 저장 순서 확인");
 		}
@@ -161,7 +161,7 @@ class ReservationServiceTest {
 			assertThatThrownBy(() -> reservationService.reserve(SEAT_ID, startAt, endAt))
 				.hasFieldOrPropertyWithValue("errorCode", ErrorCode.RESERVATION_DURATION_EXCEEDED)
 				.satisfies(e -> DemoLog.rejected("E2 정책 위반(최대 시간 초과) 예약 → 거부", e));
-			verify(reservationRepository, never()).existsActiveOverlapByUser(any(), any(), any(), any());
+			verify(reservationRepository, never()).existsActiveOverlapByUser(any(), any(), any(), any(), any());
 			verify(reservationRepository, never()).save(any());
 			DemoLog.check("겹침 조회·save() 호출 0회 (저장 안 함)");
 		}
@@ -191,17 +191,17 @@ class ReservationServiceTest {
 
 		@Test
 		void 본인_예약과_시간대가_겹치면_거부한다_AC2() {
-			given(reservationRepository.existsActiveOverlapByUser(STUDENT_ID, startAt, endAt, NOW)).willReturn(true);
+			given(reservationRepository.existsActiveOverlapByUser(STUDENT_ID, startAt, endAt, NOW, NOW.minusMinutes(15))).willReturn(true);
 
 			assertThatThrownBy(() -> reservationService.reserve(SEAT_ID, startAt, endAt))
 				.hasFieldOrPropertyWithValue("errorCode", ErrorCode.DUPLICATE_RESERVATION);
-			verify(reservationRepository, never()).existsActiveOverlapBySeat(any(), any(), any(), any());
+			verify(reservationRepository, never()).existsActiveOverlapBySeat(any(), any(), any(), any(), any());
 			verify(reservationRepository, never()).save(any());
 		}
 
 		@Test
 		void 좌석이_이미_예약됐으면_거부한다_AC4() {
-			given(reservationRepository.existsActiveOverlapBySeat(SEAT_ID, startAt, endAt, NOW)).willReturn(true);
+			given(reservationRepository.existsActiveOverlapBySeat(SEAT_ID, startAt, endAt, NOW, NOW.minusMinutes(15))).willReturn(true);
 
 			assertThatThrownBy(() -> reservationService.reserve(SEAT_ID, startAt, endAt))
 				.hasFieldOrPropertyWithValue("errorCode", ErrorCode.SEAT_ALREADY_RESERVED)

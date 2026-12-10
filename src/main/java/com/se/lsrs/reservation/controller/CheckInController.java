@@ -12,7 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 @RestController
-@RequestMapping("/api/admin/checkins")
+@RequestMapping("/api/check-ins")
 public class CheckInController {
 
     private final CheckInService checkInService;
@@ -27,9 +27,10 @@ public class CheckInController {
     }
 
     /**
-     * POST /api/admin/checkins/qr
+     * POST /api/check-ins (설계서 4장, US-09).
+     * 사용자 JWT가 아닌 단말기 키(X-Device-Key)로 인증한다. 검사는 DeviceKeyFilter·SecurityConfig가 한다.
      */
-    @PostMapping("/qr")
+    @PostMapping
     public CheckInResponse checkIn(
             @Valid @RequestBody CheckInRequest request) {
 

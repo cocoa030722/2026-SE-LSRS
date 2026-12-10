@@ -98,11 +98,12 @@ public class ReservationService {
 			throw new BusinessException(ErrorCode.INVALID_RESERVATION_TIME, "이미 시작된 시간대는 예약할 수 없습니다.");
 		}
 
-		// 4. 겹침: 본인 중복 (AC2, FR-R-11) → 좌석 충돌 (AC4)
-		if (reservationRepository.existsActiveOverlapByUser(userId, startAt, endAt, now)) {
+		// 4. 겹침: 본인 중복 (AC2, FR-R-11) → 좌석 충돌 (AC4). 체크인 가능 시간이 지난 RESERVED(노쇼 확정)는 점유로 보지 않는다
+		LocalDateTime checkinCutoff = now.minusMinutes(policyService.getInt(PolicyKey.CHECKIN_WINDOW_MIN));
+		if (reservationRepository.existsActiveOverlapByUser(userId, startAt, endAt, now, checkinCutoff)) {
 			throw new BusinessException(ErrorCode.DUPLICATE_RESERVATION);
 		}
-		if (reservationRepository.existsActiveOverlapBySeat(seatId, startAt, endAt, now)) {
+		if (reservationRepository.existsActiveOverlapBySeat(seatId, startAt, endAt, now, checkinCutoff)) {
 			throw new BusinessException(ErrorCode.SEAT_ALREADY_RESERVED);
 		}
 

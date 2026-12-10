@@ -1,5 +1,6 @@
 package com.se.lsrs.user.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,6 +41,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 			order by u.loginId asc
 			""")
 	List<User> searchNotWithdrawn(String loginId, Role role);
+
+	/** 제한 해제 시각이 지난 사용자 ID, ID순 (US-11 AC2 자동 해제 대상). 잠금은 사용자별로 따로 건다. */
+	@Query("select u.userId from User u where u.restrictedUntil is not null and u.restrictedUntil <= :now order by u.userId")
+	List<Long> findIdsWithExpiredRestriction(LocalDateTime now);
 
 	/** 탈퇴하지 않은 학생 검색, 학번순. loginId 가 null 이면 전체 (US-13 AC1) */
 	@Query("""

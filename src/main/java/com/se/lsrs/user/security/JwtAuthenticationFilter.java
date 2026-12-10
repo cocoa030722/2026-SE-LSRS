@@ -94,7 +94,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return "POST".equals(request.getMethod())
-                && "/api/check-ins".equals(request.getServletPath());
+        return DeviceKeyFilter.isCheckInRequest(request);
     }
 }

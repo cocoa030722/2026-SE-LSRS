@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.se.lsrs.common.auth.CurrentUserProvider;
 import com.se.lsrs.common.error.BusinessException;
 import com.se.lsrs.common.error.ErrorCode;
+import com.se.lsrs.policy.domain.PolicyKey;
 import com.se.lsrs.policy.service.PolicyService;
 import com.se.lsrs.reservation.domain.ReservationStatus;
 import com.se.lsrs.reservation.repository.ReservationRepository;
@@ -69,8 +70,11 @@ public class SeatQueryService {
 		policyService.validateTimeSlot(startAt, endAt);
 		policyService.validateReservableDate(date);
 
+		// 체크인 가능 시간이 지난 RESERVED(노쇼 확정)는 점유로 보지 않는다 (FR-X-13, 대시보드와 같은 기준)
+		LocalDateTime now = LocalDateTime.now(clock);
+		LocalDateTime checkinCutoff = now.minusMinutes(policyService.getInt(PolicyKey.CHECKIN_WINDOW_MIN));
 		Map<Long, List<SeatOccupancy>> occupancyBySeat = reservationRepository
-			.findActiveOverlapping(startAt, endAt, LocalDateTime.now(clock))
+			.findActiveOverlapping(startAt, endAt, now, checkinCutoff)
 			.stream()
 			.collect(Collectors.groupingBy(SeatOccupancy::seatId));
 

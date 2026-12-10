@@ -16,6 +16,10 @@ import com.se.lsrs.reservation.domain.ReservationStatus;
 
 /**
  * 진행 중 예약 = status ∈ {RESERVED, CHECKED_IN} AND endAt &gt; now (설계서 3장).
+ * 좌석을 점유하는 예약 = 진행 중 예약 중 체크인 가능 시간이 지난 RESERVED 를 뺀 것.
+ * 체크인 가능 시간(시작 + CHECKIN_WINDOW_MIN)이 지난 RESERVED 는 노쇼로 확정되어 스케줄러가 곧 AUTO_CANCELLED 로 바꾼다(FR-X-10).
+ * 그래서 스케줄러를 기다리지 않고 바로 가용으로 본다(FR-X-13). 관리자 대시보드의 '빈 좌석' 판정과 같다(US-12).
+ * 조건: r.status = CHECKED_IN OR r.startAt &gt;= checkinCutoff (checkinCutoff = now − 체크인 가능 시간).
  * 시간 구간 [startAt, endAt) 겹침 = r.startAt &lt; endAt AND r.endAt &gt; startAt (끝과 시작이 맞닿으면 겹치지 않음).
  */
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
@@ -27,9 +31,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 			where r.status in (com.se.lsrs.reservation.domain.ReservationStatus.RESERVED,
 					com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN)
 				and r.endAt > :now
+				and (r.status = com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN
+					or r.startAt >= :checkinCutoff)
 				and r.startAt < :endAt and r.endAt > :startAt
 			""")
-	List<SeatOccupancy> findActiveOverlapping(LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now);
+	List<SeatOccupancy> findActiveOverlapping(LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now,
+			LocalDateTime checkinCutoff);
 
 	/** 좌석에 [startAt, endAt) 와 겹치는 진행 중 예약이 있는지 (US-06 AC4). 좌석 행 잠금 뒤 호출한다. */
 	@Query("""
@@ -38,9 +45,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 				and r.status in (com.se.lsrs.reservation.domain.ReservationStatus.RESERVED,
 					com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN)
 				and r.endAt > :now
+				and (r.status = com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN
+					or r.startAt >= :checkinCutoff)
 				and r.startAt < :endAt and r.endAt > :startAt
 			""")
-	boolean existsActiveOverlapBySeat(Long seatId, LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now);
+	boolean existsActiveOverlapBySeat(Long seatId, LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now,
+			LocalDateTime checkinCutoff);
 
 	/** 학생에게 [startAt, endAt) 와 겹치는 진행 중 예약이 있는지 (US-06 AC2, FR-R-11). 학생 행 잠금 뒤 호출한다. */
 	@Query("""
@@ -49,9 +59,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 				and r.status in (com.se.lsrs.reservation.domain.ReservationStatus.RESERVED,
 					com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN)
 				and r.endAt > :now
+				and (r.status = com.se.lsrs.reservation.domain.ReservationStatus.CHECKED_IN
+					or r.startAt >= :checkinCutoff)
 				and r.startAt < :endAt and r.endAt > :startAt
 			""")
-	boolean existsActiveOverlapByUser(Long userId, LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now);
+	boolean existsActiveOverlapByUser(Long userId, LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now,
+			LocalDateTime checkinCutoff);
 
 	/** 내 예약 이력, 최신순(시작 시각 내림차순). status 가 null 이면 전체 (US-08 AC1·2) */
 	@Query("""

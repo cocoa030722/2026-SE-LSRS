@@ -38,10 +38,17 @@ public class DeviceKeyFilter extends OncePerRequestFilter {
      */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !(
-                "POST".equals(request.getMethod())
-                        && "/api/check-ins".equals(request.getServletPath())
-        );
+        return !isCheckInRequest(request);
+    }
+
+    /**
+     * POST /api/check-ins 인지. 서블릿 경로(getServletPath)는 서블릿 매핑·테스트 환경(MockMvc)에 따라
+     * 빈 문자열일 수 있으므로, 요청 URI 에서 컨텍스트 경로를 뺀 값으로 비교한다.
+     * JwtAuthenticationFilter 도 같은 판정으로 이 요청을 JWT 검사에서 뺀다.
+     */
+    static boolean isCheckInRequest(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return "POST".equals(request.getMethod()) && "/api/check-ins".equals(path);
     }
 
     /**
