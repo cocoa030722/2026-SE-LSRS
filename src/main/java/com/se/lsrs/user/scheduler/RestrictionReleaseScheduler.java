@@ -24,7 +24,7 @@ public class RestrictionReleaseScheduler {
 		this.restrictionReleaseService = restrictionReleaseService;
 	}
 
-	@Scheduled(cron = "0 */10 * * * *")
+	@Scheduled(cron = "${app.noshow.scheduler.cron:0 */10 * * * *}")
 	public void run() {
 		try {
 			restrictionReleaseService.releaseExpired();

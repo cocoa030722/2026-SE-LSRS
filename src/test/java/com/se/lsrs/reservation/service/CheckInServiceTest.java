@@ -179,10 +179,15 @@ class CheckInServiceTest {
         when(policyService.getInt(PolicyKey.CHECKIN_WINDOW_MIN))
                 .thenReturn(15);
 
-        assertThrows(
+        BusinessException e = assertThrows(
                 BusinessException.class,
                 () -> checkInService.checkIn(QR_TOKEN)
         );
+
+        // AC3: 체크인 가능 시각(시작 ~ 시작+15분)을 안내한다
+        assertEquals(
+                "예약 시작 전에는 체크인할 수 없습니다. 체크인 가능 시각: 2026-12-07 14:10 ~ 2026-12-07 14:25",
+                e.getMessage());
 
         verify(reservationRepository, never()).checkIn(
                 anyLong(), any(), any()

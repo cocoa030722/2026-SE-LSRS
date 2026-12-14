@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import ErrorMessage from '../common/ErrorMessage.jsx';
+import ReservationQrCode from '../qr/ReservationQrCode.jsx';
 import { SeatStatus } from '../../constants/seatStatus.js';
 import { paths } from '../../router/paths.js';
 import { formatTimeRange } from '../../utils/format.js';
@@ -19,7 +20,7 @@ const UNAVAILABLE_MESSAGE = {
  *   timeSlot: { date: string, start: string, end: string } | null,
  *   submitting: boolean,
  *   error: { message: string } | null,   서버 거부 사유: 본인 중복, 좌석 충돌, 정책 위반, 이용 제한(해제일) (AC2·3·4)
- *   result: { reservationId, seatNo, startAt, endAt } | null,   생성된 예약 (AC1)
+ *   result: { reservationId, seatNo, startAt, endAt, qrToken? } | null,   생성된 예약 (AC1), qrToken 은 US-09 AC1
  *   onReserve: () => void,
  * }} props
  */
@@ -31,8 +32,12 @@ export default function ReservationPanel({ seat, timeSlot, submitting, error, re
           예약이 완료되었습니다. {result.seatNo} · {formatTimeRange(result.startAt, result.endAt)}
         </p>
         <p className="hint">
-          시작 시각부터 체크인 가능 시간 안에 QR로 체크인해 주세요. <Link to={paths.myReservations}>내 예약 보기</Link>
+          시작 시각부터 체크인 가능 시간 안에 QR로 체크인해 주세요.{' '}
+          <Link to={paths.reservationDetail(result.reservationId)}>예약 상세(QR)</Link> ·{' '}
+          <Link to={paths.myReservations}>내 예약 보기</Link>
         </p>
+        {/* US-09 AC1: 예약 완료 화면의 QR. 상세 조회가 끝나면 나타난다 */}
+        {result.qrToken && <ReservationQrCode qrToken={result.qrToken} />}
       </section>
     );
   }

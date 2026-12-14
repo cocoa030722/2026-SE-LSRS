@@ -11,3 +11,8 @@ INSERT IGNORE INTO policy_setting (policy_key, policy_value, updated_at) VALUES
   ('RESTRICTION_DAYS', '3', NOW()),
   ('OPEN_HOUR', '5', NOW()),
   ('CLOSE_HOUR', '24', NOW());
+
+-- 예약 취소 사유 열을 문자열로 맞춘다 (Reservation.cancelReason). Sprint 1 에 만든 DB 는 이 열이 ENUM(학생 사유 4개)이라
+-- Sprint 2 의 관리자 강제 취소 사유(US-14)를 저장하지 못한다. ddl-auto=update 는 기존 열을 고치지 않으므로 여기서 바꾼다.
+-- 이미 VARCHAR(30) 이면 바뀌는 것이 없다. 기존 값은 그대로 남는다.
+ALTER TABLE reservation MODIFY COLUMN cancel_reason VARCHAR(30) NULL;

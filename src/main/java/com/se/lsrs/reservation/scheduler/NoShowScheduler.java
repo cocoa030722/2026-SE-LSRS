@@ -31,9 +31,9 @@ public class NoShowScheduler {
     }
 
     /**
-     * 매 10분마다 실행 (00, 10, 20, 30, 40, 50분).
+     * 기본 10분마다 실행 (00, 10, 20, 30, 40, 50분). 주기는 app.noshow.scheduler.cron 으로 바꾼다(시연용).
      */
-    @Scheduled(cron = "0 */10 * * * *")
+    @Scheduled(cron = "${app.noshow.scheduler.cron:0 */10 * * * *}")
     public void run() {
 
         try {

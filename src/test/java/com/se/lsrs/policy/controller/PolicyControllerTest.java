@@ -9,8 +9,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +40,19 @@ import com.se.lsrs.policy.service.PolicyService;
 // 컨트롤러 매핑·검증·오류 응답만 확인한다. 보안 필터(SecurityConfig)는 통합 테스트(Us05Us06·Us07Us08)에서 검증한다.
 @WebMvcTest(controllers = { PolicyController.class, AdminExamPeriodController.class, AdminPolicyController.class })
 @AutoConfigureMockMvc(addFilters = false)
+@Import(PolicyControllerTest.FixedClockConfig.class)
 class PolicyControllerTest {
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class FixedClockConfig {
+
+		@Bean
+		Clock clock() {
+			ZoneId zone = ZoneId.systemDefault();
+			return Clock.fixed(LocalDateTime.of(2026, 12, 1, 14, 5, 30).atZone(zone).toInstant(), zone);
+		}
+
+	}
 
 	private static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
 
@@ -65,7 +82,9 @@ class PolicyControllerTest {
 			.andExpect(jsonPath("$.examPeriod").value(true))
 			.andExpect(jsonPath("$.maxHours").value(3))
 			.andExpect(jsonPath("$.reservableFrom").value("2026-12-01"))
-			.andExpect(jsonPath("$.reservableUntil").value("2026-12-02"));
+			.andExpect(jsonPath("$.reservableUntil").value("2026-12-02"))
+			// 화면의 기본 시간대는 서버 시각 기준 (브라우저 시계·시연용 고정 시각과 무관)
+			.andExpect(jsonPath("$.serverTime").value("2026-12-01T14:05:30"));
 	}
 
 	@Test

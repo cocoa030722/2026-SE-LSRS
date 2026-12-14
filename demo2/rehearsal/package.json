@@ -1,0 +1,7 @@
+{
+  "name": "lsrs-demo2-rehearsal",
+  "private": true,
+  "type": "module",
+  "description": "Sprint 2 데모 리허설용 브라우저 자동 점검(시연 순서 그대로). 사용법은 demo2/README.md 참고",
+  "dependencies": { "playwright-core": "^1.65.1" }
+}

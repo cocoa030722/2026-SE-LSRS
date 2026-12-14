@@ -1,6 +1,8 @@
 package com.se.lsrs.policy.controller;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,9 +19,11 @@ import com.se.lsrs.policy.service.PolicyService;
 public class PolicyController {
 
 	private final PolicyService policyService;
+	private final Clock clock;
 
-	public PolicyController(PolicyService policyService) {
+	public PolicyController(PolicyService policyService, Clock clock) {
 		this.policyService = policyService;
+		this.clock = clock;
 	}
 
 	/**
@@ -29,7 +33,7 @@ public class PolicyController {
 	public CurrentPolicyResponse current(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 		return CurrentPolicyResponse.from(date == null ? policyService.currentPolicy() : policyService.policyFor(date),
-				policyService.operatingHours());
+				policyService.operatingHours(), LocalDateTime.now(clock).withNano(0));
 	}
 
 }

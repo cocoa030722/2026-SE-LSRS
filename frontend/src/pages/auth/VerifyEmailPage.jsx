@@ -8,7 +8,7 @@ import { parseApiError } from '../../utils/apiError.js';
 
 /**
  * 이메일 인증 (FR-U-02~04, US-01).
- * 메일 발송 대신 서버 콘솔에 출력된 인증 토큰을 입력한다 (?token= 쿼리로 열면 미리 채워진다).
+ * 가입 메일의 링크(?token=)로 열면 토큰이 미리 채워진다. 메일의 토큰을 직접 붙여 넣어도 된다 (AC1).
  */
 export default function VerifyEmailPage() {
   const location = useLocation();

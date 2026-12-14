@@ -565,3 +565,25 @@ button.danger {
   margin: 8px 0;
   font-size: 0.875rem;
 }
+
+/* 예약 QR 토큰 (카메라 없는 키오스크용 직접 입력) */
+.qr-token {
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+
+.qr-token-value {
+  display: block;
+  margin: 8px 0;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+/* 표 머리글·짧은 값은 줄바꿈하지 않는다 (학생 관리 표의 '노쇼'가 한 글자씩 꺾이던 문제) */
+.data-table th,
+.data-table td.nowrap {
+  white-space: nowrap;
+}

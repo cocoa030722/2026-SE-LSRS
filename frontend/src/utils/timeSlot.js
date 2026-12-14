@@ -47,12 +47,17 @@ export function normalizeSlot(slot, policy) {
   return next.start === slot.start && next.end === slot.end ? slot : next;
 }
 
-/** 첫 화면 기본값: 오늘 다음 정시부터 1시간. 오늘 운영이 끝났으면 다음 날 운영 시작부터. */
+/**
+ * 첫 화면 기본값: 오늘 다음 정시부터 1시간. 오늘 운영이 끝났으면 다음 날 운영 시작부터.
+ * '지금'은 서버 시각(policy.serverTime)을 쓴다. 없으면 브라우저 시각. 예약 가능 여부는 서버가 판정하므로 기준을 맞춘다.
+ */
 export function defaultSlot(policy) {
-  const now = new Date();
+  const serverTime = policy.serverTime ? String(policy.serverTime) : null;
+  const currentDate = serverTime ? serverTime.slice(0, 10) : today();
+  const currentHour = serverTime ? Number(serverTime.slice(11, 13)) : new Date().getHours();
   let date = policy.reservableFrom;
-  let start = Math.max(now.getHours() + 1, policy.openHour);
-  if (date !== today() || start >= policy.closeHour) {
+  let start = Math.max(currentHour + 1, policy.openHour);
+  if (date !== currentDate || start >= policy.closeHour) {
     if (start >= policy.closeHour) date = addDays(date, 1);
     start = policy.openHour;
   }

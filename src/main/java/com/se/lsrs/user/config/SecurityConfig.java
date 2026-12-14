@@ -42,6 +42,9 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
+                    // 처리하지 못한 예외는 /error 로 다시 보내진다. 막으면 500 이 401 "로그인이 필요합니다"로 바뀌고,
+                    // 화면은 401 을 받으면 로그아웃시킨다. 오류 응답은 원래 상태 코드 그대로 보낸다.
+                    .requestMatchers("/error").permitAll()
                     // US-09: 단말기 인증을 통과한 요청만 체크인 허용
                     .requestMatchers(HttpMethod.POST, "/api/check-ins")
                     .hasRole("DEVICE")
@@ -51,6 +54,12 @@ public class SecurityConfig {
                     .denyAll()
 
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                    // FR-U-12·US-02 AC4: 좌석 예약 기능은 학생 전용이다. 관리자 토큰은 403.
+                    // (화면도 같은 기준으로 막는다: routes.jsx 의 RequireAuth STUDENT)
+                    .requestMatchers("/api/seats", "/api/seats/**",
+                            "/api/reservations", "/api/reservations/**")
+                    .hasRole("STUDENT")
                 .anyRequest().authenticated()
 	)
             .exceptionHandling(exception -> exception

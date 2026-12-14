@@ -1,5 +1,6 @@
 package com.se.lsrs;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -102,7 +103,9 @@ class Us11Us12Us13IntegrationTest {
 
 	private ResultActions reserveAs(long userId, long seatId, String startAt, String endAt) throws Exception {
 		given(currentUserProvider.currentUserId()).willReturn(userId);
-		return mockMvc.perform(post("/api/reservations").contentType(MediaType.APPLICATION_JSON)
+		// 예약은 학생 전용 API 다 (SecurityConfig). 관리자로 실행하는 테스트 안에서도 학생 역할로 보낸다.
+		return mockMvc.perform(post("/api/reservations").with(user("student" + userId).roles("STUDENT"))
+			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"seatId\":%d,\"startAt\":\"%s\",\"endAt\":\"%s\"}".formatted(seatId, startAt, endAt)));
 	}
 

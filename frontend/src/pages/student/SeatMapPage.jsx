@@ -100,6 +100,16 @@ export default function SeatMapPage() {
       });
       setResult(response.data);
       setSelectedSeatId(null);
+      // US-09 AC1: 예약 완료 화면에도 QR 을 보여 준다. QR 토큰은 본인 예약 상세 API 가 발급한다.
+      const created = response.data.reservationId;
+      reservationApi
+        .getById(created)
+        .then((detail) =>
+          setResult((prev) => (prev?.reservationId === created ? { ...prev, qrToken: detail.data.qrToken } : prev)),
+        )
+        .catch(() => {
+          // QR 을 못 받아도 예약은 끝났다. 화면의 '내 예약 상세' 링크로 다시 볼 수 있다.
+        });
     } catch (error) {
       setReserveError(parseApiError(error));
     } finally {

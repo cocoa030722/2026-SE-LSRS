@@ -37,8 +37,12 @@ public class AuthService {
         this.jwtProvider = jwtProvider;
     }
 
+    /**
+     * 회원가입 (US-01). PENDING 계정과 24시간 유효한 인증 토큰을 만들고 토큰을 돌려준다.
+     * 인증 메일은 이 트랜잭션이 끝난 뒤 VerificationMailService 가 보낸다 (AC1).
+     */
     @Transactional
-    public void signup(String loginId, String email, String rawPassword) {
+    public String signup(String loginId, String email, String rawPassword) {
         if (loginId == null || loginId.isBlank()
                 || email == null || email.isBlank()
                 || rawPassword == null || rawPassword.isBlank()) {
@@ -68,8 +72,7 @@ public class AuthService {
                 email, token, LocalDateTime.now().plusHours(24));
 
         verificationTokenRepository.save(verificationToken);
-
-        System.out.println("이메일 인증 토큰: " + token);
+        return token;
     }
 
     /** 비밀번호 규칙 (US-01 AC3): 8자 이상, 영문·숫자·특수문자 모두 포함. 부족한 항목을 안내한다. */

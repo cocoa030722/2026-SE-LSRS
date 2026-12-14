@@ -160,6 +160,13 @@ class Us07Us08IntegrationTest {
 			.andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
 			.andDo(DemoLog.api("E3 로그인 없이 관리자 API 호출 → 401"));
+		// 학생 전용: 관리자는 좌석·예약 API 403 (FR-U-12, SecurityConfig)
+		mockMvc.perform(get("/api/seats").param("date", "2026-12-02").param("startAt", "13:00").param("endAt", "14:00"))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+		mockMvc.perform(get("/api/reservations/me"))
+			.andExpect(status().isForbidden())
+			.andDo(DemoLog.api("E3 관리자 역할로 학생 예약 API 호출 → 403"));
 
 		// AC4: 잘못된 기간·겹치는 기간 거부
 		mockMvc.perform(post("/api/admin/exam-periods").contentType(MediaType.APPLICATION_JSON)
