@@ -2,6 +2,7 @@ package com.se.lsrs.reservation.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,9 @@ import com.se.lsrs.reservation.security.QrTokenProvider;
 
 @Service
 public class CheckInService {
+
+    private static final DateTimeFormatter CHECKIN_TIME_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final ReservationRepository reservationRepository;
     private final QrTokenProvider qrTokenProvider;
@@ -78,10 +82,13 @@ public class CheckInService {
         LocalDateTime startAt = reservation.getStartAt();
         LocalDateTime deadline = startAt.plusMinutes(windowMinutes);
 
-        // 6. 시작 전 체크인 차단
+        // 6. 시작 전 체크인 차단. 체크인 가능 시각을 안내한다 (AC3)
         if (now.isBefore(startAt)) {
             throw new BusinessException(
-                    ErrorCode.CHECKIN_TOO_EARLY);
+                    ErrorCode.CHECKIN_TOO_EARLY,
+                    "예약 시작 전에는 체크인할 수 없습니다. 체크인 가능 시각: "
+                            + startAt.format(CHECKIN_TIME_FORMAT)
+                            + " ~ " + deadline.format(CHECKIN_TIME_FORMAT));
         }
 
         // 7. 체크인 마감 및 예약 종료 검사

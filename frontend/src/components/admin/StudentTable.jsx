@@ -56,7 +56,7 @@ export default function StudentTable({
           {students.map((student) => (
             <tr key={student.studentId}>
               <td>{student.loginId}</td>
-              <td>{ACCOUNT_STATUS_LABEL[student.status] ?? student.status}</td>
+              <td className="nowrap">{ACCOUNT_STATUS_LABEL[student.status] ?? student.status}</td>
               <td>
                 {student.isRestricted ? (
                   <span className="status-badge status--auto_cancelled">
@@ -66,7 +66,7 @@ export default function StudentTable({
                   '없음'
                 )}
               </td>
-              <td>{student.noShowCount}회</td>
+              <td className="nowrap">{student.noShowCount}회</td>
               <td>
                 {student.reservations.length === 0 ? (
                   <span className="hint">없음</span>

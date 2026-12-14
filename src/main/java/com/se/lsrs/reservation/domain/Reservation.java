@@ -5,6 +5,9 @@ import java.time.LocalDateTime;
 import com.se.lsrs.seat.domain.Seat;
 import com.se.lsrs.user.domain.User;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -55,7 +58,13 @@ public class Reservation {
 
 	private LocalDateTime checkedInAt;
 
+	/**
+	 * 문자열 열(VARCHAR)로 둔다. MySQL ENUM 열이면 사유를 추가해도 ddl-auto=update 가 열을 고치지 않아
+	 * 새 사유(US-14 관리자 사유) 저장이 "Data truncated" 로 실패한다. 기존 ENUM 열은 data.sql 이 바꾼다.
+	 */
 	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(length = 30)
 	private CancelReason cancelReason;
 
 	@Enumerated(EnumType.STRING)

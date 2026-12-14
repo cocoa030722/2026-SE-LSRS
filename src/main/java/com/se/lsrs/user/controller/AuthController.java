@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.se.lsrs.user.service.AuthService;
 import com.se.lsrs.user.service.AuthSessionService;
+import com.se.lsrs.user.service.VerificationMailService;
 import com.se.lsrs.user.dto.AuthTokensResponse;
 import org.springframework.http.HttpStatus;
 
@@ -21,10 +22,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final AuthSessionService authSessionService;
+    private final VerificationMailService verificationMailService;
 
-    public AuthController(AuthService authService, AuthSessionService authSessionService) {
+    public AuthController(AuthService authService, AuthSessionService authSessionService,
+            VerificationMailService verificationMailService) {
         this.authService = authService;
         this.authSessionService = authSessionService;
+        this.verificationMailService = verificationMailService;
     }
 
     @PostMapping("/signup")
@@ -33,9 +37,9 @@ public class AuthController {
         String email = request.get("email");
         String password = request.get("password");
 
-        authService.signup(loginId, email, password);
+        verificationMailService.signupAndSend(loginId, email, password);
 
-        return ResponseEntity.ok("회원가입이 완료되었습니다. 이메일 인증을 진행해주세요.");
+        return ResponseEntity.ok("회원가입이 완료되었습니다. 이메일로 받은 링크를 열어 인증을 진행해주세요.");
     }
 
     @GetMapping("/verify-email")
