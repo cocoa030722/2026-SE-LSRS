@@ -1,10 +1,10 @@
 import EmptyState from '../common/EmptyState.jsx';
 import ErrorMessage from '../common/ErrorMessage.jsx';
 
-/** 분 → "12.5시간" (정수면 소수점 없이) */
+/** 분 → 시간 수 "12.5" (정수면 소수점 없이, 단위 글자 없음) */
 function formatHours(minutes) {
   const hours = minutes / 60;
-  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)}시간`;
+  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)}`;
 }
 
 function RateBar({ rate }) {
